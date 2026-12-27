@@ -102,6 +102,7 @@ async function start(register,options={}){
   $('continuePair').hidden=!pause;
   const hints={empty:'已发现相机，正在等待配对注册信号。请让相机停在配对注册画面。',mode:'已收到信号。请确保相机停在「配对注册」画面。',listening:'仍在等广播。请保持 Bluefy 在前台，确认相机仍在「配对注册」。',resumed:'已恢复等待刚才选中的 X-T4，无需重新选择。'};
   $('prompt').textContent=pause?'浏览器暂停了页面显示。回来后会自动继续。如果还停在这里，可点下方按钮。':k==='WAIT_PAIR'?(hints[n]||'保持 Bluefy 在前台，等待相机的注册广播。最多 30 秒。'):'';
+  if(k==='RECEIVE'||k==='VERIFY')$('prompt').textContent='Kino 正在读取设置。请勿操作机身，保持 Bluefy 在前台。';
   if(k.startsWith('LINK_')||['SUBSCRIBE','SAVE_PENDING','REQUEST','REQUEST_ACK','RECHECK'].includes(k))$('prompt').textContent='请保持相机开机。若机身询问，只在机身确认 Kino。等待自动读取，无需手动退出。';
   if(steps.at(-1)!==k)steps.push(k)
  };
@@ -183,6 +184,7 @@ function trialButton(back){
  return button
 }
 function trialError(code){
+ if(/^RESTORE_(PRE|NOTICE|POST)_(FORMAT|VALUE)$/.test(code))return '相机返回了未识别的接收状态，已停止。';
  return ({
   NO_UNDO:'本机没有这台相机的写入前备份。',NO_SEND:'当前连接缺少恢复功能。请在 Bluefy 里连接已登记的 X-T4。',
   C7_CHANGED:'C7 与实验写入版本不一致。为保留机身上的改动，已停止撤销。',
@@ -190,7 +192,9 @@ function trialError(code){
   BASELINE:'这次实验仅支持从已核对的 ACROS + Ye 档切换到 Velvia。',
   SUM_CHANGE:'当前 C7 和已验证的实验条件不匹配，无法保持文件校验值不变。',
   TRIAL_LAYOUT:'机身设置里有空档或未确认的参数。',COMPRESS:'当前浏览器不支持生成备份文件。',
-  PACK_SIZE:'压缩结果超出机身传输范围，已停止。',PACK_HEADER:'手机生成的压缩格式无法识别。',PACK_CHECK:'手机分包核对失败，已停止。',RESTORE_BUSY:'相机未进入接收状态。请回到拍摄画面，确认没有其他应用连接。',
+  PACK_SIZE:'压缩结果超出机身传输范围，已停止。',PACK_HEADER:'手机生成的压缩格式无法识别。',PACK_CHECK:'手机分包核对失败，已停止。',RESTORE_STALE:'发送前相机还保留着上一次的就绪状态。没有发起新的接收请求。',
+  RESTORE_STILL_BUSY:'相机回应忙碌，等待后仍未就绪。请等机身结束操作，再刷新七档。',
+  RESTORE_NO_READY:'相机没有确认可以接收。已复查接收状态，未发送配方文件。',
   NO_LOCK:'另一个窗口正在使用相机。',LOCAL:'手机未能验证备份，请检查浏览器存储。',
   MISMATCH:'重新读取的七档与目标不一致，请检查相机。',TX_TIMEOUT:'没有及时收到机身回应。'
  })[code]||errors[code]||'相机或浏览器没有完成这一步。'
@@ -228,11 +232,14 @@ async function reviewTrial(back,button){
    '<div class="row"><span>机身档名</span><b>'+esc(a.CameraName)+'<br>→ '+esc(b.CameraName)+'</b></div>'+
    '<div class="row"><span>胶片模拟</span><b>'+esc(films[a.Settings.film])+' → '+esc(films[b.Settings.film])+'</b></div>'+
    '<p>'+(back?'已在手机核对撤销文件。':'已在手机核对写入和撤销文件。')+'确认后会重读七档，先保存备份再发送。</p><p class="test">相机接收的是整份设置。这台机型还没实测写回，失败可能影响其他设置。请保留 XApp 备份，确认电量充足，保持本页打开，勿操作相机。</p>'+
-   '<button class="primary" id="confirmSend">'+(back?'确认撤销机身 C7':'确认备份并写入 C7')+'</button><button class="sub" id="noSend">取消</button></div>');
+   '<details class="guardHelp"><summary>如何锁定 X-T4 按键？</summary><p>在机身「设置 → 按钮／拨盘设置 → 功能锁定」里选择要锁的控制。用「各功能锁定」时回到拍摄画面，长按 MENU/OK 锁定所选项。传输结束后再长按可解除。只覆盖所选控制，Kino 无法远程锁键或确认锁定状态。</p></details>'+
+   '<label class="guardCheck"><input id="bodyGuard" type="checkbox"><span>我已在机身锁定需要防误触的按键，并回到取景画面</span></label>'+
+   '<button class="primary" id="confirmSend" disabled>'+(back?'确认撤销机身 C7':'确认备份并写入 C7')+'</button><button class="sub" id="noSend">取消</button></div>');
   $('noSend').onclick=close;
+  $('bodyGuard').onchange=e=>{if(e.isTrusted)$('confirmSend').disabled=!e.target.checked};
   $('confirmSend').onclick=e=>{
-   if(!e.isTrusted||busy||!link.connected||link!==live||document.hidden)return;
-   e.currentTarget.disabled=true;
+   if(!e.isTrusted||busy||!link.connected||link!==live||document.hidden||!$('bodyGuard').checked)return;
+   e.currentTarget.disabled=true;$('bodyGuard').disabled=true;
    const task=()=>executeTrial(link,back,expected);
    if(navigator.locks?.request)navigator.locks.request('kino-xt4-update',{ifAvailable:true},lock=>{
     if(!lock)return msg('相机正在使用',trialError('NO_LOCK'));
@@ -243,7 +250,7 @@ async function reviewTrial(back,button){
   }
  }catch(e){
   if(button.isConnected&&$('sheet').open){
-   lastReport='09 / C7 / CHECK / '+(/^[A-Z0-9_]{2,30}$/.test(e.message)?e.message:'FILE_CHECK');
+   lastReport='10 / C7 / CHECK / '+(/^[A-Z0-9_]{2,30}$/.test(e.message)?e.message:'FILE_CHECK');
    msg('尚未发送设置',trialError(e.message));reportButton($('detail').firstChild,lastReport)
   }
  }
@@ -253,10 +260,20 @@ async function executeTrial(link,back,expected){
  if(busy||!link.connected||live!==link)return;
  busy=true;link.sending=true;link.partSent=false;current=link;$('x').hidden=true;
  let base,old,target,packed,result,prior;
- const stages={PREPARE_SEND:'等待机身准备接收',SEND_META:'发送文件信息',SEND_PART:'正在发送设置',COMMIT:'等待相机应用设置'};
+ const stages={PREPARE_SEND:'准备切换到接收模式',RESTORE_PRECHECK:'检查机身状态',RESTORE_SETTLE:'等待上次传输结束',RESTORE_ASK:'请求机身接收设置',RESTORE_WAIT:'等待相机确认',RESTORE_WAIT_BUSY:'相机忙碌，正在等待',RESTORE_POLL:'复查机身接收状态',RESTORE_OK_NOTICE:'相机已确认接收',RESTORE_OK_POLL:'相机已确认接收',SEND_META:'发送文件信息',SEND_PART:'正在发送设置',COMMIT:'等待相机应用设置'};
  let stage='CHECK',text='正在核对机身七档',committed=false;
- modal('<div class="pad"><small>X-T4　/　C7</small><h2 id="sending"></h2><p>请保持 Bluefy 在前台，不要操作相机或关闭电源。</p></div>');
- const report=(k,n)=>{if(stages[k]){stage=k;text=stages[k]}$('sending').textContent=text+(k==='SEND_PART'?' · '+n+'/'+Math.ceil(packed.length/120):'')};
+ const main=$('main'),sheet=$('sheet');
+ main.inert=true;sheet.classList.add('inTransfer');
+ modal('<div class="guardPage"><div class="word">kino<span>.</span></div><div class="guardDevice">FUJIFILM X-T4　/　C7</div><div class="guardIcon" aria-hidden="true"></div><h2>Kino 连接中</h2><p id="sending" role="status"></p><ol id="sendSteps"><li>备份</li><li>等候</li><li>传输</li><li>读回</li></ol><p class="guardWarning">请勿操作相机或关闭电源</p><small>Kino 操作已锁定，请保持 Bluefy 在前台。<br>机身仅锁定你在相机上选定的按键。</small></div>');
+ const report=(k,n)=>{
+  if(Object.hasOwn(stages,k)){stage=k;text=stages[k]}
+  const step=stage==='READBACK'?3:['SEND_META','SEND_PART','COMMIT'].includes(stage)?2:stage==='CHECK'||stage==='BACKUP'?0:1;
+  $('sending').textContent=text+(k==='SEND_PART'?' · '+n+'/'+Math.ceil(packed.length/120):'');
+  $('sendSteps').querySelectorAll('li').forEach((el,i)=>{
+   el.classList.toggle('done',i<step);
+   if(i===step)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current')
+  })
+ };
  report('CHECK');
  try{
   prior=await KinoLocal.last(link.ref);
@@ -282,19 +299,20 @@ async function executeTrial(link,back,expected){
   if(!KinoTrial.sameSlots(result,target))throw Error('MISMATCH');
   lastReport='C7 / '+(back?'UNDO':'SEND')+' / READBACK / OK';
   if(!back&&queue[6]===47){checkpoint();queue[6]=-1;save()}
-  msg(back?'C7 已撤销并读回':'C7 已写入并读回','C1–C6 核对一致。C7 现在是 '+verified.slots[7].CameraName+'。'+(back?'':'如需还原，可点「管理 → 撤销 C7 机身实验」。'));
+  msg(back?'C7 已撤销并读回':'C7 已写入并读回','已完成，可按需解除机身按键锁定。C1–C6 核对一致。C7 现在是 '+verified.slots[7].CameraName+'。'+(back?'':'如需还原，可点「管理 → 撤销 C7 机身实验」。'));
   if(!back)$('detail').firstChild.append(trialButton(true))
  }catch(e){
   const uncertain=committed||link.partSent;
   const code=/^[A-Z0-9_]{2,30}$/.test(e.message)?e.message:'UNCONFIRMED';
   lastReport='C7 / '+(back?'UNDO':'SEND')+' / '+stage+' / '+code;
-  if(!link.connected||uncertain||stage==='PREPARE_SEND'||stage==='SEND_META'){
+  if(!link.connected||uncertain||stage==='PREPARE_SEND'||stage.startsWith('RESTORE_')||stage==='SEND_META'){
    link.halt('TRIAL_END');live=null
   }
   msg(uncertain?'请重新连接，核对 C7':'未发送配方文件',trialError(code)+(uncertain?' 已保留原版，写入结果未确认。请等待相机处理完成，再连接读取，勿重复发送。':' 没有自动重试。'));
   reportButton($('detail').firstChild,lastReport)
  }finally{
   for(const v of [base,old,target,packed,result,prior])v?.fill(0);
+  sheet.classList.remove('inTransfer');main.inert=false;
   link.sending=false;current=null;busy=false;$('x').hidden=false;drawSlots()
  }
 }

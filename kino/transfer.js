@@ -217,18 +217,28 @@ const KinoTransport=(()=>{
     try{await this.limited(()=>c.writeValueWithResponse?c.writeValueWithResponse(data):c.writeValue(data))}
     finally{data.fill(0)}
    };
-   const ready=new Channel(this.signal);
+   // A Bluefy read can also dispatch a value event. Install the gate only
+   // for this request. A stale 1 is never proof that our request was accepted.
+   const state=(v,where)=>{
+    ensure(v.byteLength===2,'RESTORE_'+where+'_FORMAT');
+    const n=v.getUint16(0,true);ensure(n===0||n===1,'RESTORE_'+where+'_VALUE');
+    return n
+   };
    if(!this.restoreSubscribed){
-    await this.subscribe('restoreState',v=>{
-     if(!this.restoreWait)return;
-     ensure(v.byteLength===2,'RESTORE_STATE');
-     this.restoreWait.push(v.getUint16(0,true))
-    });this.restoreSubscribed=true
+    await this.subscribe('restoreState',v=>this.restoreWait?.(v));this.restoreSubscribed=true
    }
    this.phase('PREPARE_SEND');
    await this.delay(10000);requireLink();
-   const initial=view(await this.read('restoreState'));
-   ensure(initial.byteLength===2&&initial.getUint16(0,true)===0,'RESTORE_BUSY');
+   this.phase('RESTORE_PRECHECK');
+   const poll=async where=>{
+    requireLink();const r=view(await this.read('restoreState'));requireLink();
+    return state(r,where)
+   };
+   if(await poll('PRE')===1){
+    this.phase('RESTORE_SETTLE');
+    await this.delay(1800);
+    ensure(await poll('PRE')===0,'RESTORE_STALE')
+   }
    this.tx=new Channel(this.signal);
    const expect=async wanted=>{
     const n=await this.tx.next(10000);requireLink();
@@ -236,9 +246,39 @@ const KinoTransport=(()=>{
    };
    let requested=false,commit=false;
    try{
-    this.restoreWait=ready;requested=true;
+    let latest=0,notices=0,problem=null,wake=null;
+    this.phase('RESTORE_ASK');
+    this.restoreWait=v=>{
+     try{latest=state(v,'NOTICE');notices++}catch(e){problem=e}
+     if(latest===1||problem)wake?.()
+    };
+    requested=true;
     await send('restoreRequest',[1,0]);
-    ensure(await ready.next(10000)===1,'RESTORE_BUSY');this.restoreWait=null;
+    requireLink();
+    const wait=ms=>new Promise(resolve=>{
+     const finish=()=>{clearTimeout(timer);wake=null;this.signal.removeEventListener('abort',finish);resolve()};
+     const timer=setTimeout(finish,ms);wake=finish;
+     this.signal.addEventListener('abort',finish,{once:true})
+    });
+    // Busy is a transient state. Only read back the status, never replay
+    // the request, metadata or file. A busy event supersedes earlier readiness.
+    let readySource='NOTICE';
+    for(const delay of [1800,3200,5500]){
+     if(problem)throw problem;
+     if(latest===1)break;
+     this.phase(notices?'RESTORE_WAIT_BUSY':'RESTORE_WAIT');
+     await wait(delay);requireLink();
+     if(problem)throw problem;
+     if(latest===1)break;
+     this.phase('RESTORE_POLL');
+     const seen=notices,now=await poll('POST');
+     if(problem)throw problem;
+     if(seen===notices){latest=now;readySource='POLL'}
+     else readySource='NOTICE'
+    }
+    this.restoreWait=null;
+    ensure(latest===1,notices?'RESTORE_STILL_BUSY':'RESTORE_NO_READY');
+    this.phase('RESTORE_OK_'+readySource);requireLink();
     this.phase('SEND_META');
     await send('size',[120,0,0,0]);await send('index',[0,0,0,0]);
     const meta=new Uint8Array(44);

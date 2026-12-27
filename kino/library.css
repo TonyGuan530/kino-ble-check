@@ -31,3 +31,22 @@ button,a{-webkit-tap-highlight-color:transparent}html{scroll-padding-bottom:205p
 @media(max-width:360px){.slot .filmTag{font-size:10px}#footer{letter-spacing:-.3px}#route{font-size:10px}.actions button{padding:6px 8px}}
 #confirmSend,#sendCamera,#undoCamera{background:#ae401e;color:#fff;min-height:48px}
 .pad .test{color:#8c3217;background:#fcf0e6;border-radius:12px;padding:12px;font-size:14px}
+.guardCheck{display:flex;gap:10px;align-items:center;background:#e7eee5;cursor:pointer;padding:12px;border-radius:12px;margin-top:10px;font-size:14px}
+.guardCheck input{width:22px;height:22px;flex:none;accent-color:#204735;margin:0}
+.guardHelp summary{color:#24543f;padding:10px 0;font-weight:600}
+#sheet.inTransfer{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0;background:#142f28;color:#f9f6ec;overscroll-behavior:none}
+.inTransfer #detail{display:grid;min-height:100%;place-items:center}
+.guardPage{text-align:center;padding:26px 16px;max-width:440px;width:100%}
+.guardPage .word{font-size:44px;color:#fcf7eb}
+.guardDevice{font:12px monospace;letter-spacing:1px;color:#a8c2b6;margin-top:8px}
+.guardIcon{width:38px;height:32px;margin:66px auto 22px;position:relative;border:3px solid #f0ae79;border-radius:7px}
+.guardIcon:before{content:"";position:absolute;left:5px;right:5px;top:-22px;height:19px;border:3px solid #f0ae79;border-bottom:0;border-radius:18px 18px 0 0}
+.guardIcon:after{content:"";position:absolute;inset:8px 14px;background:#f0ae79;border-radius:6px}
+.guardPage h2{font-size:26px;letter-spacing:1px;margin:0}
+#sending{margin:6px 0;color:#e2eae2;font-size:16px}
+#sendSteps{display:flex;gap:6px;padding:0;list-style:none;margin:30px 0}
+#sendSteps li{flex:1;font-size:13px;border-top:4px solid #597369;padding-top:9px;color:#b0c3bc}
+#sendSteps .done{border-color:#94cbb1}
+#sendSteps [aria-current]{color:#ffbe8b;border-color:#ffb87c;font-weight:bold}
+.guardPage .guardWarning{color:#ffcb9c;font-weight:600;font-size:17px;line-height:1.5;margin:0 0 8px}
+.guardPage small{color:#bcd0c7;font-size:13px;line-height:1.7}
