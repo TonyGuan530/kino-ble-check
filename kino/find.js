@@ -101,7 +101,7 @@ function show(t){
  <aside>${tip}</aside><p class="fix">${fix}</p>
  <h2>用到的按键</h2>${related[id].map(name=>keyRow(keyByName.get(name),false)).join('')}
  <p class="reference">中文说明书 · 第 ${pages} 页</p>
- <a href="canon.html?v=4#${dest}">打开拍摄手册 · ${['场景参数','直出色彩','快门','对焦按键','机身体检','胶卷'][Number(dest[0])]} →</a></article>`;
+ <a href="canon.html?v=5#${dest}">打开拍摄手册 · ${['场景参数','直出色彩','快门','对焦按键','机身体检','胶卷'][Number(dest[0])]} →</a></article>`;
  list.querySelector('#back').onclick=()=>{if(history.state?.fromList)history.back();else location.hash=scene?'scenes':'tips'};
  document.title=title+' · 5D3 速查';
 }

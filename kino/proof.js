@@ -1,30 +1,6 @@
 'use strict';
 // Kino's own comparative sRGB looks, independent of any manufacturer's processing.
 const proof=(()=>{
-const references={
- "14": "https://www.lomography.com/films/871922012-fujifilm-superia-x-tra-400/photos",
- "15": "https://www.lomography.com/films/871975525-harman-phoenix-200/photos",
- "16": "https://www.lomography.com/films/871912216-kodak-aerochrome-iii-infrared-film-1443/photos",
- "17": "https://www.lomography.com/films/871916076-kodak-portra-160/photos",
- "18": "https://emulsive.org/reviews/film-reviews/kodak-film-reviews/photoset-02-kodak-portra-400bw",
- "19": "https://www.lomography.com/films/871945912-konica-professional-160/photos",
- "21": "https://www.lomography.com/films/871969555-fuji-neopan-acros-100-ii/photos",
- "22": "https://www.lomography.com/films/871912064-kodak-t-max-400/photos",
- "24": "https://www.lomography.com/films/871924455-fujichrome-astia-100-f/photos",
- "25": "https://www.lomography.com/films/871937661-fuji-provia-100f-35mm/photos",
- "26": "https://www.lomography.com/films/871953612-fuji-velvia-50/photos",
- "27": "https://www.lomography.com/films/871935825-kodak-kodachrome-64/photos",
- "28": "https://www.lomography.com/films/871912216-kodak-aerochrome-iii-infrared-film-1443/photos",
- "29": "https://www.lomography.com/films/871911977-kodak-ektachrome-e100/photos",
- "31": "https://www.lomography.com/films/871962978-kodak-vision-3-50d/photos",
- "32": "https://www.lomography.com/films/871964101-kodak-vision-3-200t/photos"
-};
-const scenes=[
- ['人像','1767008489867-09d22719c415','XSnBYS_p1tk'],
- ['山湖','1631653952734-22241371dec7','GQKElQRnoIg'],
- ['夜街','1601042879364-f3947d3f9c16','yVUQlyRlJSw']
-];
-// Label, contrast, chroma, warmth, tint, black lift, split tone, grain, special.
 const looks=[
  ['暖肤与柔和高光',.96,.89,6,2,7,5,3],
  ['日光与青色暗部',1.04,.93,5,-2,5,12,2],
@@ -61,26 +37,20 @@ const looks=[
  ['柔暖灯光与冷蓝',1.06,.96,-5,1,3,11,3],
  ['宽容柔光练习',.94,.93,2,1,9,13,4]
 ];
-let source=0,own=null,auto=true,serial=0,observer;
-const cache=new Map();
+let own=null,auto=true,serial=0;
 function raster(img,max){
  const c=document.createElement('canvas'),scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
  c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));
  const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
  return g.getImageData(0,0,c.width,c.height);
 }
-function decode(url,remote){
+function decode(url){
  return new Promise((resolve,reject)=>{
- const im=new Image();if(remote)im.crossOrigin='anonymous';
+ const im=new Image();
  im.referrerPolicy='no-referrer';
  im.onload=()=>{try{resolve([raster(im,1240),raster(im,210)])}catch(e){reject(e)}};
  im.onerror=reject;im.src=url;
  });
-}
-function base(k=source){
- if(k===3)return Promise.resolve(own);
- if(!cache.has(k))cache.set(k,decode('https://images.unsplash.com/photo-'+scenes[k][1]+'?w=1080&q=84&fit=max',true).catch(e=>{cache.delete(k);throw e}));
- return cache.get(k);
 }
 function paint(canvas,data,i){
  const {width:w,height:h,data:a}=data;
@@ -121,27 +91,20 @@ function paint(canvas,data,i){
  }
 }
 
-function suggested(i){return [14,15,16,21,23,25,26,27,28,29,30,31].includes(i)?1:[32,33].includes(i)?2:0}
-function enabled(i){return !auto||i>=14}
+function enabled(){return !!own&&!auto}
 function header(i,side){
- const active=enabled(i)&&!side;
- return '<div class="tryBar"><label for="tryFile">'+(own?'换一张照片':'用我的照片试色')+'</label><input id="tryFile" type="file" accept="image/*" hidden>'+
- (own?'<button data-proof="clear">清除照片</button>':'')+
- (i<14?'<button data-proof="toggle">'+(active?'看官方图':'同图试色')+'</button>':'')+
+ return '<div class="tryBar"><label for="tryFile">'+(own?'换本机照片':'本机试色 · 非 Latent')+'</label><input id="tryFile" type="file" accept="image/*" hidden>'+
+ (own?'<button data-proof="clear">清除照片</button><button data-proof="toggle">'+(enabled()&&!side?'退出试色':'继续试色')+'</button>':'')+
  '</div><div class="tryMsg" role="status"></div>';
 }
 function markup(i){
- if(auto)source=suggested(i);
- const ref=references[i];
- return '<section class="proof"><div class="sources">'+scenes.map(([n],j)=>'<button data-proof="'+j+'" aria-pressed="'+(j===source)+'">'+n+'</button>').join('')+(own?'<button data-proof="3" aria-pressed="'+(source===3)+'">我的照片</button>':'')+'</div>'+
+ return '<section class="proof"><p class="call"><b>Kino 模拟 · 不是 Latent 样片</b><br>仅用独立参数处理你的照片，无法预测实际冲洗效果。照片未上传。</p>'+
  '<div class="proofShot"><canvas aria-label="Kino 模拟效果" hidden></canvas><span>正在准备照片…</span></div>'+
  '<div class="proofTools"><strong>'+looks[i][0]+'</strong><button data-proof="before" aria-pressed="false">查看原图</button></div>'+
- '<p class="note">Kino 估色 · '+(source===3?'本机处理，未上传':'<a href="https://unsplash.com/photos/'+scenes[source][2]+'" target="_blank" rel="noopener">Unsplash 原图 ↗</a>')+' · 仅供选卷，非 Latent 成片。'+(i===16||i===28?'绿叶假色为近似示意，无法推算真实红外反射。':'')+'</p>'+
- (ref?'<a class="rollRef" href="'+ref+'" target="_blank" rel="noopener">看实体胶卷实拍'+(i===16?'（冲洗工艺未核实）':'')+' ↗</a>':'')+
- '<div class="proofStrip" aria-label="同图切换胶卷"></div></section>';
+ '<div class="proofStrip" aria-label="本机模拟"></div></section>';
 }
 function wire(el,i,list,rows,change,side){
- observer?.disconnect();
+
  const gen=++serial;
  const file=el.querySelector('#tryFile');if(!file)return;
  const msg=el.querySelector('.tryMsg');
@@ -149,7 +112,7 @@ function wire(el,i,list,rows,change,side){
  file.onchange=async()=>{
   const f=file.files[0];file.value='';if(!f)return;
   const u=URL.createObjectURL(f);msg.textContent='正在本机读取…';
-  try{const d=await decode(u,false);if(current()){own=d;source=3;auto=false;change(i)}}
+  try{const d=await decode(u);if(current()){own=d;auto=false;change(i)}}
   catch{if(current())msg.textContent='浏览器无法读取，请选 JPEG、PNG 或 WebP。'}
   finally{URL.revokeObjectURL(u)}
  };
@@ -157,25 +120,16 @@ function wire(el,i,list,rows,change,side){
   e.stopPropagation();
   const code=b.dataset.proof;
   if(code==='before')return;
-  if(code==='clear'){own=null;source=0;auto=true}
+  if(code==='clear'){own=null;auto=true}
   else if(code==='toggle'){auto=!(auto||side)}
-  else{source=+code;auto=false}
+
   change(i);
  });
- if(side||!enabled(i)){
-  observer=new IntersectionObserver(entries=>{
-   for(const item of entries)if(item.isIntersecting){
-    const c=item.target,n=+c.dataset.index;observer.unobserve(c);
-    base(suggested(n)).then(([,small])=>{if(current())paint(c,small,n)}).catch(()=>c.hidden=true);
-   }
-  },{rootMargin:'300px'});
-  el.querySelectorAll('.filmGrid canvas').forEach(c=>observer.observe(c));
-  return;
- }
+ if(side||!enabled(i))return;
  const strip=el.querySelector('.proofStrip');
  const canvas=el.querySelector('.proofShot canvas'),status=el.querySelector('.proofShot span'),btn=el.querySelector('[data-proof="before"]');
  btn.disabled=true;
- base().then(([full,small])=>{
+ Promise.resolve(own).then(([full,small])=>{
   if(!current())return;
   paint(canvas,full,i);canvas.hidden=false;status.hidden=true;btn.disabled=false;
   let before=false;
@@ -187,10 +141,6 @@ function wire(el,i,list,rows,change,side){
   }
   const chosen=strip.querySelector('[aria-pressed=true]');
   if(chosen)strip.scrollLeft=chosen.offsetLeft-strip.clientWidth/2+chosen.clientWidth/2;
-  const grid=el.querySelectorAll('.filmGrid canvas[data-index]');
-  let p=0;
-  function draw(){if(!current())return;for(let c=0;c<4&&p<grid.length;c++,p++)paint(grid[p],small,+grid[p].dataset.index);if(p<grid.length)requestAnimationFrame(draw)}
-  draw();
   let start=null;
   canvas.ontouchstart=e=>{start=e.touches.length===1?e.touches[0]:null};
   canvas.ontouchend=e=>{
@@ -198,7 +148,7 @@ function wire(el,i,list,rows,change,side){
    const d=e.changedTouches[0].clientX-start.clientX,y=e.changedTouches[0].clientY-start.clientY;start=null;
    if(Math.abs(d)>55&&Math.abs(d)>Math.abs(y)*1.6){auto=false;change(list[(list.indexOf(i)+(d>0?-1:1)+list.length)%list.length]);}
   };
- }).catch(()=>{if(current())status.textContent='图片加载失败，请切换照片或选本机图片。'});
+ }).catch(()=>{if(current())status.textContent='无法显示，请换一张本机照片。'});
 }
 return {enabled,header,markup,wire,stay:()=>{auto=false}};
 })();
