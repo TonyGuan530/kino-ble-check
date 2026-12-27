@@ -79,6 +79,29 @@ const KinoTransport=(()=>{
    XT4.header(out);return out
   }
  }
+ function* frames(packed){
+  const size=packed.length,tail=size%120;
+  ensure(size>120&&size<=65535&&tail>=1&&tail<=118,'PACK_SIZE');
+  const sum=packed.reduce((n,x)=>n+x,0)&65535;
+  for(let i=0;i<size;i+=120){
+   const bytes=packed.subarray(i,Math.min(size,i+120)),end=i+bytes.length===size;
+   const frame=new Uint8Array(6+bytes.length+(end?2:0)),v=new DataView(frame.buffer);
+   v.setUint16(0,end?65535:i/120,true);v.setUint32(2,frame.length-6,true);
+   frame.set(bytes,6);if(end)v.setUint16(frame.length-2,sum,true);
+   yield {frame,end,index:1+i/120}
+  }
+ }
+ // Use the actual transmit framer and the independent download parser before BLE.
+ function checkFrames(packed){
+  const rx=new Parts();
+  try{
+   for(const {frame} of frames(packed)){
+    try{rx.add(frame)}finally{frame.fill(0)}
+   }
+   ensure(rx.eof&&rx.pos===packed.length&&packed.every((v,i)=>v===rx.data[i]),'PACK_CHECK');
+   return rx.n
+  }finally{rx.data.fill(0)}
+ }
  class Channel {
   constructor(signal){this.signal=signal;this.values=[];this.receive=null}
   push(n){
@@ -185,8 +208,7 @@ const KinoTransport=(()=>{
   }
   async uploadTrial(packed){
    ensure(this.canSend()&&this.connected&&!this.active&&this.sending,'NO_SEND');
-   const size=packed.length,tail=size%120;
-   ensure(size>120&&size<=65535&&tail>=1&&tail<=118,'PACK_SIZE');
+   const size=packed.length;checkFrames(packed);
    const requireLink=()=>{this.check();ensure(this.connected&&!document.hidden,'LINK_LOST')};
    const send=async(k,value)=>{
     requireLink();const c=this.ch[k];
@@ -223,13 +245,8 @@ const KinoTransport=(()=>{
     meta.set(new TextEncoder().encode('backup.dat'));new DataView(meta.buffer).setUint32(40,size,true);
     this.active=true;
     await send('meta',meta);await expect(1);
-    const sum=packed.reduce((n,x)=>n+x,0)&65535;
-    for(let i=0;i<size;i+=120){
-     const bytes=packed.subarray(i,Math.min(size,i+120)),end=i+bytes.length===size;
-     const frame=new Uint8Array(6+bytes.length+(end?2:0)),v=new DataView(frame.buffer);
-     v.setUint16(0,end?65535:i/120,true);v.setUint32(2,frame.length-6,true);
-     frame.set(bytes,6);if(end)v.setUint16(frame.length-2,sum,true);
-     this.phase('SEND_PART',1+i/120);this.partSent=true;
+    for(const {frame,end,index} of frames(packed)){
+     this.phase('SEND_PART',index);this.partSent=true;
      try{await send('part',frame)}finally{frame.fill(0)}
      await expect(end?3:2)
     }
@@ -305,6 +322,6 @@ const KinoTransport=(()=>{
    }finally{this.active=false;frames.data.fill(0)}
   }
  }
- return Object.freeze({Reader,Parts,services:Object.freeze(services),IDs})
+ return Object.freeze({Reader,Parts,checkFrames,services:Object.freeze(services),IDs})
 })();
 if(typeof module!=='undefined')module.exports=KinoTransport;

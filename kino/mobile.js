@@ -190,10 +190,24 @@ function trialError(code){
   BASELINE:'这次实验仅支持从已核对的 ACROS + Ye 档切换到 Velvia。',
   SUM_CHANGE:'当前 C7 和已验证的实验条件不匹配，无法保持文件校验值不变。',
   TRIAL_LAYOUT:'机身设置里有空档或未确认的参数。',COMPRESS:'当前浏览器不支持生成备份文件。',
-  PACK_SIZE:'压缩后的文件不能按已验证的方式分包。',RESTORE_BUSY:'相机未进入接收状态。请回到拍摄画面，确认没有其他应用连接。',
+  PACK_SIZE:'压缩结果超出机身传输范围，已停止。',PACK_HEADER:'手机生成的压缩格式无法识别。',PACK_CHECK:'手机分包核对失败，已停止。',RESTORE_BUSY:'相机未进入接收状态。请回到拍摄画面，确认没有其他应用连接。',
   NO_LOCK:'另一个窗口正在使用相机。',LOCAL:'手机未能验证备份，请检查浏览器存储。',
   MISMATCH:'重新读取的七档与目标不一致，请检查相机。',TX_TIMEOUT:'没有及时收到机身回应。'
  })[code]||errors[code]||'相机或浏览器没有完成这一步。'
+}
+async function prepareFile(source,target,back){
+ // Check both directions before offering a write, then repeat on the fresh read.
+ let wire,reverse,undo,valid=false;
+ try{
+  wire=await KinoTrial.pack(target);
+  const count=KinoTransport.checkFrames(wire);
+  if(!back){
+   reverse=KinoTrial.reverse(target,source);
+   if(reverse.length!==source.length||reverse.some((x,i)=>x!==source[i]))throw Error('PACK_CHECK');
+   undo=await KinoTrial.pack(reverse);KinoTransport.checkFrames(undo)
+  }
+  valid=true;return {wire,count}
+ }finally{if(!valid)wire?.fill(0);reverse?.fill(0);undo?.fill(0)}
 }
 async function reviewTrial(back,button){
  if(busy||!live?.connected||source!=='蓝牙读回')return msg('请先刷新七档','写回前需要连接相机并读取当前档位。');
@@ -205,14 +219,15 @@ async function reviewTrial(back,button){
   if(!before||JSON.stringify(XT4.read(before))!==JSON.stringify(snap.Recipes))throw Error('SLOTS_CHANGED');
   if(back)old=await KinoLocal.trial(link.ref);
   target=back?KinoTrial.reverse(before,old):KinoTrial.forward(before);
-  const check=await KinoTrial.pack(target);check.fill(0);
+  button.textContent='正在手机上核对文件…';
+  const {wire}=await prepareFile(before,target,back);wire.fill(0);
   if(!button.isConnected||!$('sheet').open||!link.connected||live!==link)return;
   const a=XT4.read(before)[7],b=XT4.read(target)[7];
   const expected=JSON.stringify(snap.Recipes);
   modal('<div class="pad"><small>FUJIFILM X-T4　/　C7 实验</small><h2>'+(back?'把 C7 改回上一版？':'把 C7 改成鲜艳？')+'</h2>'+
    '<div class="row"><span>机身档名</span><b>'+esc(a.CameraName)+'<br>→ '+esc(b.CameraName)+'</b></div>'+
    '<div class="row"><span>胶片模拟</span><b>'+esc(films[a.Settings.film])+' → '+esc(films[b.Settings.film])+'</b></div>'+
-   '<p>会先重读七档，在这台手机上加密保存原版。只调整 C7 这两项。</p><p class="test">相机接收的是整份设置。这台机型还没实测写回，失败可能影响其他设置。请保留 XApp 备份，确认电量充足，保持本页打开，勿操作相机。</p>'+
+   '<p>'+(back?'已在手机核对撤销文件。':'已在手机核对写入和撤销文件。')+'确认后会重读七档，先保存备份再发送。</p><p class="test">相机接收的是整份设置。这台机型还没实测写回，失败可能影响其他设置。请保留 XApp 备份，确认电量充足，保持本页打开，勿操作相机。</p>'+
    '<button class="primary" id="confirmSend">'+(back?'确认撤销机身 C7':'确认备份并写入 C7')+'</button><button class="sub" id="noSend">取消</button></div>');
   $('noSend').onclick=close;
   $('confirmSend').onclick=e=>{
@@ -226,7 +241,12 @@ async function reviewTrial(back,button){
    }).catch(()=>msg('无法确认操作','请刷新七档检查机身。'));
    else task()
   }
- }catch(e){if(button.isConnected&&$('sheet').open)msg('未发送设置',trialError(e.message))}
+ }catch(e){
+  if(button.isConnected&&$('sheet').open){
+   lastReport='09 / C7 / CHECK / '+(/^[A-Z0-9_]{2,30}$/.test(e.message)?e.message:'FILE_CHECK');
+   msg('尚未发送设置',trialError(e.message));reportButton($('detail').firstChild,lastReport)
+  }
+ }
  finally{before?.fill(0);old?.fill(0);target?.fill(0);button.disabled=false}
 }
 async function executeTrial(link,back,expected){
@@ -246,7 +266,7 @@ async function executeTrial(link,back,expected){
   stage='BACKUP';text='正在保存原版';report(stage);
   old=await KinoLocal.trial(link.ref);
   target=back?KinoTrial.reverse(base,old):KinoTrial.forward(base);
-  packed=await KinoTrial.pack(target);
+  packed=(await prepareFile(base,target,back)).wire;
   if(!back){
    await KinoLocal.checkpoint(link.ref,base);
    const verified=await KinoLocal.trial(link.ref);

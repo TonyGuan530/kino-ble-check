@@ -68,15 +68,36 @@ const KinoTrial=(()=>{
   return next
  }
  function sameSlots(a,b){identity(a,b);return equal(a.subarray(first),b.subarray(first))}
+ // RFC 1950 / RFC 1951 §3.2.4. Keep the complete compressed stream
+ // and its Adler-32 intact. A non-final, zero-length stored block is
+ // byte aligned, has LEN=0, NLEN=65535 and emits no settings bytes.
+ function fitWire(bytes){
+  const n=bytes.length;
+  ok(n>120&&n<=65535,'PACK_SIZE');
+  ok((bytes[0]&15)===8&&(bytes[0]>>4)<=7&&!(bytes[1]&32)&&((bytes[0]<<8)+bytes[1])%31===0,'PACK_HEADER');
+  if(n%120!==0&&n%120!==119)return bytes;
+  ok(n+5<=65535,'PACK_SIZE');
+  const out=new Uint8Array(n+5);
+  out.set(bytes.subarray(0,2));out.set([0,0,0,255,255],2);out.set(bytes.subarray(2),7);
+  return out
+ }
  async function pack(raw){
+  check(raw);
   ok(typeof CompressionStream==='function'&&typeof DecompressionStream==='function','COMPRESS');
   const encode=async(data,stream)=>new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(stream)).arrayBuffer());
-  const bytes=await encode(raw,new CompressionStream('deflate'));
-  const tail=bytes.length%120;
-  ok(bytes.length>120&&bytes.length<65536&&tail>=1&&tail<=118,'PACK_SIZE');
-  const decoded=await encode(bytes,new DecompressionStream('deflate'));
-  try{ok(equal(raw,decoded),'PACK_CHECK')}finally{decoded.fill(0)}
-  return bytes
+  let original,wire,decoded,valid=false;
+  try{
+   original=await encode(raw,new CompressionStream('deflate'));
+   wire=fitWire(original);
+   ok(wire.length%120>=1&&wire.length%120<=118,'PACK_SIZE');
+   decoded=await encode(wire,new DecompressionStream('deflate'));
+   ok(equal(raw,decoded),'PACK_CHECK');
+   valid=true;return wire
+  }finally{
+   decoded?.fill(0);
+   if(original!==wire)original?.fill(0);
+   if(!valid)wire?.fill(0)
+  }
  }
  return Object.freeze({label,forward,reverse,sameSlots,pack})
 })();
