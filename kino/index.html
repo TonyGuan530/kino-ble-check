@@ -1,10 +1,10 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Kino · X-T4 手机直连开发版</title><link rel="stylesheet" href="library.css"></head>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Kino · X-T4 手机直连开发版</title><link rel="stylesheet" href="library.css?v=2"></head>
 <body>
-<section id="intro"><div class="introbox"><div class="word">kino<span>.</span></div><div class="stamp">PRIVATE CAMERA LIBRARY　/　01</div>
+<section id="intro"><div class="introbox"><div class="word">kino<span>.</span></div><div class="stamp">PRIVATE CAMERA LIBRARY　/　02</div>
 <h1>今天用哪台相机？</h1><div class="muted">Choose a camera</div>
 <div class="cameras"><button id="enter"><div class="cam"><div></div></div><strong>FUJIFILM X-T4</strong><small>48 套配方　/　48 looks　 ↗</small></button><button disabled><div class="cam dslr"><div></div></div><strong>Canon 5D Mark III</strong><small>开发中　/　Coming soon</small></button></div>
-<p id="entryNote">Bluefy · 可尝试蓝牙登记与读取，C7 仅供预览。</p></div></section>
-<main id="main" hidden><header><button class="word" id="change" aria-label="切换机身">kino<span>.</span></button><button id="model">X-T4 ⌄</button><span class="spacer"></span><button id="star">♡ 收藏</button><button id="connect">连接</button><button id="help">?</button></header>
+<p id="entryNote">Bluefy · 读取 C1–C7，预览 C7，不改写配方。</p><button id="browse" hidden>只看配方库　/　48 looks →</button></div></section>
+<main id="main" hidden><header><button class="word" id="change" aria-label="切换机身">kino<span>.</span></button><button id="model">X-T4 ⌄</button><span class="spacer"></span><button id="star">♡ 收藏</button><button id="connect">管理</button><button id="help">?</button></header>
 <div class="layout"><section><div class="heading"><div><small class="stamp">XF 35mm F2　 /　 FILM RECIPES</small><h1>场景配方库 <sup id="count"></sup></h1></div><input id="query" type="search" placeholder="搜场景、光线、机身英文名" aria-label="Search recipes"></div>
 <nav id="filters"></nav>
 <div class="legend"><span>参考例图 · 模拟色调 / Illustrative previews</span><button id="loadphoto">换自己的照片 ↗</button><input type="file" accept="image/*" id="photo" hidden></div>
@@ -17,4 +17,4 @@
 <small id="route"></small>
 </aside></div></main>
 <dialog id="sheet"><button id="x" aria-label="Close">×</button><div id="detail"></div></dialog><div id="toast" hidden role="status"></div>
-<script src="catalog.js"></script><script src="xt4.js"></script><script src="transfer.js"></script><script src="local.js"></script><script src="session.js"></script><script src="plan.js"></script><script src="library.js"></script><script src="mobile.js"></script></body></html>
+<script src="catalog.js?v=2"></script><script src="xt4.js?v=2"></script><script src="transfer.js?v=2"></script><script src="local.js?v=2"></script><script src="session.js?v=2"></script><script src="plan.js?v=2"></script><script src="library.js?v=2"></script><script src="mobile.js?v=2"></script></body></html>
