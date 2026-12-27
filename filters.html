@@ -1,0 +1,148 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; base-uri 'none'; form-action 'none'"><title>Kino 04 · 场景滤镜</title><style>
+*{box-sizing:border-box}body{background:#f6f4ed;color:#19362e;font:15px/1.48 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;margin:auto;max-width:500px;padding:16px 16px calc(22px + env(safe-area-inset-bottom))}button,label{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation}button{border:0;background:none;padding:0}button:disabled{opacity:.55}header,.line,.step,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}header{margin-bottom:12px;font:600 12px monospace;letter-spacing:1px}header b{font:italic bold 30px Georgia;letter-spacing:-2px}figure{margin:0;aspect-ratio:1.93;position:relative;overflow:hidden;border-radius:16px;background:#c9dbd5}#art,#art svg,#photo{width:100%;height:100%;object-fit:cover;display:block}#art{transition:filter .2s}figure:after{content:"";position:absolute;inset:38% 0 0;background:linear-gradient(transparent,#071b1acc);pointer-events:none}figcaption{position:absolute;color:white;bottom:12px;left:16px;right:14px;z-index:1}h1{font-size:24px;line-height:1.2;margin:4px 0}#tag{font-size:12px;letter-spacing:1px}label,#original{background:#fff2;color:white;border:1px solid #ffffff73;border-radius:25px;padding:7px 11px;font-size:13px}#original{position:absolute;right:10px;top:10px;background:#19362e88}small,p{font-size:13px;color:#52655b;margin:7px 0}#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px 0}#grid button{padding:5px 3px 7px;border:1px solid #d6dbd1;border-radius:12px;font-size:13px;font-weight:600;background:#fff}#grid button[aria-pressed=true]{background:#153f34;color:white;border-color:#153f34}i{display:block;margin:0 2px 5px;height:29px;border-radius:7px}.guide{border-left:3px solid #c68b45;padding:1px 11px;margin:14px 0}.guide p{margin:3px 0}#scan,#prepare,#copy,#stop{font-weight:600;border-radius:13px;padding:13px 10px}#scan,#prepare{background:#185745;color:white;flex:1}#prepare{background:#924721}#stop,#copy{background:#e0e7dc}#stop:disabled,#scan:disabled{display:none}#notice{margin:9px 0;font-size:14px}details{padding:10px 0;border-top:1px solid #d6dbd1}summary{font-weight:600;font-size:14px}textarea{width:100%;font:13px/1.6 monospace;border:none;border-radius:8px;padding:9px;height:180px}#copy{width:100%;padding:9px}#copy:disabled,[hidden]{display:none!important}.step{margin:6px 0;font-size:13px}#req{font-weight:bold}
+</style></head><body>
+<header><b>Kino.</b><span>X-T4　 /　 BLUEFY 04</span></header>
+<figure><div id="art"><svg viewBox="0 0 400 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#75adbb"/><stop offset=".55" stop-color="#ffe2b6"/><stop offset="1" stop-color="#ed9564"/></linearGradient><pattern id="tile" width="8" height="7" patternUnits="userSpaceOnUse"><rect width="8" height="7" fill="#af4f32"/><path d="M0 6h8M1 0v5" stroke="#d8774c"/></pattern></defs>
+<path fill="url(#sky)" d="M0 0h400v210H0z"/><circle cx="268" cy="68" r="29" fill="#ffefbe"/>
+<path fill="#779599" d="M0 85L76 59 139 93 209 70 312 99 400 61V210H0"/><path fill="#385f65" d="M0 114L78 79 126 104 172 94 251 121 400 84V210H0"/>
+<path fill="#7aa5a6" d="M0 115h400v95H0z"/><path stroke="#ffdfac" stroke-width="2" d="M242 120h54m-39 5h25m-50 6h56m-68 9h78m-35 7h46m-92 6h65"/>
+<path fill="#fff0cc" d="M315 135l19-29v29zm22-15v15h8z"/><path fill="#223c40" d="M311 137h39l-7 5h-25z"/>
+<path d="M0 129L120 103l82 55 76 20 122-17v49H0" fill="#324e3f"/><path fill="#ffe0ac" d="M30 102l75-44 47 44v64H30z"/><path fill="#c4875b" d="M106 59l79 39v59l-42 10v-64z"/><path fill="url(#tile)" d="M18 105l86-54 80 8 31 46h-73l-39-40-69 40z"/>
+<path fill="#294a47" d="M58 114h19v27H58zm38 0h24v53H96zm57 0h16v25h-16z"/><path stroke="#223c40" stroke-width="2" fill="none" d="M184 37q6-3 10 2 4-7 10-6m6 15q4-2 8 2 2-5 8-5"/>
+<path fill="#182f2d" d="M0 156q45-36 77 8t95 4 99 9 129-36v69H0z"/></svg><img id="photo" alt="本机照片预览" hidden></div>
+<button id="original">看原图</button><figcaption class="line"><div><span id="tag"></span><h1 id="title"></h1></div><label>换照片<input type="file" id="file" accept="image/*" hidden></label></figcaption></figure>
+<p id="caption">手机模拟预览 · 照片仅在本机显示，机身未更改</p>
+<div id="grid" aria-label="场景滤镜"></div>
+<div class="guide"><b id="tip"></b><p id="manual"></p></div>
+<nav><button id="scan" disabled>连接 X-T4 · 自动检测</button><button id="prepare" hidden>确认准备备份</button><button id="stop" disabled>停止</button></nav>
+<div role="status" id="notice"></div>
+<button id="copy" disabled>复制检测结果</button>
+<details><summary>连接说明与检测记录</summary><p>关闭 XApp，拔掉 USB，保持正常拍摄画面与 Bluefy 前台。连接后自动订阅。准备备份仅在你确认后请求一次，可能出现机身提示。遇到不明提示请取消。不会下载备份、恢复设置或写入滤镜。</p>
+<section><div class="step">蓝牙连接<span id="link">未开始</span></div><div class="step">传输通知<span id="tx">未订阅</span></div><div class="step">备份指示<span id="ind">未订阅</span></div><div class="step">准备请求<span id="req">未发送</span></div></section>
+<textarea id="report" readonly aria-label="检测记录"></textarea></details>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const scenes=[
+['日常清透','白天散步','F2.8 · 1/250s','brightness(1.045) saturate(1.06)','#86b5b2','#ffe8ad','#486a52'],
+['柔光人像','窗边柔光','F2 · 1/250s','sepia(.18) saturate(.88) contrast(.87) brightness(1.12)','#e9b4a7','#ffe6c5','#bd806b'],
+['复古街拍','晴天行人','F4 · 1/500s','sepia(.35) saturate(.84) contrast(1.19)','#7d988e','#d9ad61','#6f4633'],
+['晴日风光','蓝天山野','F5.6 · 1/250s','contrast(1.1) saturate(1.48)','#3884ae','#bddecb','#14564b'],
+['暖调美食','室内暖灯','F2 · 1/125s','sepia(.3) saturate(1.35) brightness(1.04)','#dc9345','#f3d59d','#ac5236'],
+['霓虹夜景','城市夜色','F2 · 1/125s','hue-rotate(32deg) saturate(1.5) brightness(.79) contrast(1.25)','#183663','#bd668e','#2b253e'],
+['光影黑白','侧光街头','F2.8 · 1/250s','grayscale(1) contrast(1.3)','#333','#eee','#888']];
+let chosen=0,original=false,imageURL;
+function renderScene(n){
+ chosen=n;original=false;const a=scenes[n];el('title').textContent=a[0];el('tag').textContent='0'+(n+1)+'　/　'+a[1];el('tip').textContent=a[1]+'　'+a[2];
+ el('manual').textContent='若已按此顺序预存，按 Q → 选择自定义设置 → 转后拨盘到 C'+(n+1)+'。';
+ el('art').style.filter=a[3];el('original').textContent='看原图';
+ Array.from(el('grid').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(n===i)))
+}
+scenes.forEach((a,n)=>{let b=document.createElement('button'),i=document.createElement('i');i.style.background='linear-gradient(115deg,'+a[4]+' 38%,'+a[5]+' 38% 67%,'+a[6]+' 67%)';b.append(i,a[0]);b.onclick=()=>renderScene(n);el('grid').append(b)});
+renderScene(0);
+el('original').onclick=()=>{original=!original;el('art').style.filter=original?'none':scenes[chosen][3];el('original').textContent=original?'看滤镜':'看原图'};
+el('file').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ if(imageURL)URL.revokeObjectURL(imageURL);
+ const p=el('photo');p.onload=()=>{p.hidden=false;el('art').firstChild.style.display='none';renderScene(chosen);el('caption').textContent='手机模拟预览 · 照片仅在本机显示，机身未更改'};
+ p.onerror=()=>{p.hidden=true;el('art').firstChild.style.display='block';el('caption').textContent='无法显示，试试 JPG 照片。机身未更改'};
+ p.src=imageURL=URL.createObjectURL(f);e.target.value=''
+};
+
+const ui=id=>document.getElementById(id);
+const TX='af854c2e-b214-458e-97e2-912c4ecf2cb8',STATE='4c0020fe-f3b6-40de-acc9-77d129067b14',OP='6514eb81-4e8f-458d-aa2a-e691336cdfac';
+const T='2e27ed9f-5506-41cd-ba48-dac06669ad95',B='11438c83-cfb0-4511-841b-759e0d2321c8',R='f14e7a88-6f57-4872-a69b-b47ef3295c9b';
+const allowed=window.isSecureContext&&!!navigator.bluetooth?.requestDevice;
+let live=null,log=[],sent=false;
+function show(id,t,cls=''){ui(id).textContent=t;ui(id).className=cls}
+function add(t){log.push(t);ui('report').value=log.join('\n');ui('report').scrollTop=ui('report').scrollHeight}
+function err(e){return ['SecurityError','NetworkError','InvalidStateError','NotAllowedError','NotFoundError','NotSupportedError','TypeError','AbortError'].includes(e?.name)?e.name:'其他错误'}
+function close(s,msg){
+ if(!s||s!==live)return;
+ live=null;clearTimeout(s.timer);ui('prepare').hidden=true;ui('stop').disabled=true;
+ for(let [c,h] of s.listeners)c.removeEventListener('characteristicvaluechanged',h);
+ if(s.d){
+  s.d.removeEventListener('gattserverdisconnected',s.drop);
+  try{s.d.gatt.disconnect()}catch{}
+ }
+ ui('copy').disabled=false;ui('scan').disabled=sent;show('link',s.d?'已请求断开':'已结束');show('notice',msg+'。机身滤镜未更改。');add(msg)
+}
+function timer(s,ms,msg){clearTimeout(s.timer);s.timer=setTimeout(()=>close(s,msg),ms)}
+function safe(s){if(s!==live)throw new Error('stopped')}
+function pair(v){if(v?.byteLength!==2||typeof v.getUint8!=='function')return null;return [0,1].map(j=>v.getUint8(j).toString(16).padStart(2,'0')).join(' ')}
+async function subscribe(s,c,id){
+ const handle=e=>{
+  if(live!==s)return;
+  if(id==='tx'){s.txCount++;if(s.txCount===1)add('收到传输事件 · 不读取载荷');return}
+  const value=pair(e.target.value);if(!value)return;
+  if(s.last===value)return;s.last=value;if(!s.dispatched&&value!=='00 00'){close(s,'请求前状态变化，已停止');return}
+  if(++s.events<=8)add((s.dispatched?'请求后':'请求前')+'状态事件 '+value);
+  if(value==='01 00'){
+    if(!s.dispatched){close(s,'请求前已出现 01 00，停止');return}
+    s.ready=true;if(s.ack)close(s,'请求后观察到 01 00，未取文件')
+  }
+ };
+ s.listeners.push([c,handle]);c.addEventListener('characteristicvaluechanged',handle);
+ await c.startNotifications();safe(s);show(id,'订阅已确认','ok');add((id==='tx'?'传输通知':'备份指示')+'订阅成功')
+}
+ui('scan').disabled=!allowed;
+ui('scan').onclick=async()=>{
+ if(live||!allowed||sent)return;
+ const s={listeners:[],txCount:0,events:0,ready:false};live=s;log=[];add('Kino BLE 04');ui('copy').disabled=true;ui('copy').textContent='复制检测结果';
+ ui('stop').disabled=false;ui('scan').disabled=true;ui('prepare').hidden=true;
+ show('req','未发送');show('link','请选择 X-T4');show('tx','待检查');show('ind','待检查');show('notice','只选自己的相机。尚未发送准备请求。');
+ let phase='选择设备';
+ try{
+  const device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[STATE,TX,OP]});safe(s);
+  if(!/X[- ]?T4(?![0-9])/i.test(device.name||''))return close(s,'未确认 X-T4 名称');
+  s.d=device;s.drop=()=>close(s,'机身连接中断');device.addEventListener('gattserverdisconnected',s.drop);
+  phase='建立连接';timer(s,18000,'连接或订阅超时');
+  const g=await device.gatt.connect();if(live!==s){g.disconnect();return}
+  s.g=g;show('link','已连接','ok');add('GATT 已连接');phase='列举服务';
+  const services=await g.getPrimaryServices();safe(s);
+  async function find(a,b){
+    const svc=services.find(x=>x.uuid.toLowerCase()===a);if(!svc)throw new Error();
+    const cs=await svc.getCharacteristics();safe(s);const item=cs.find(x=>x.uuid.toLowerCase()===b);if(!item)throw new Error();return item
+  }
+  phase='备份状态';s.b=await find(STATE,B);safe(s);
+  phase='传输通知';const tx=await find(TX,T);safe(s);
+  phase='备份请求接口';s.r=await find(OP,R);safe(s);
+  if(!tx.properties.notify||!s.b.properties.indicate||!s.b.properties.read||!s.r.properties.write)return close(s,'接口属性不匹配');
+  phase='初始状态读取';const initial=pair(await s.b.readValue());safe(s);add('初始状态 '+(initial||'长度异常'));
+  if(initial==='01 00')return close(s,'检测到已有就绪标记，未发送新请求');if(initial!=='00 00')return close(s,'初始状态不符合试验条件');
+  phase='订阅传输通知';await subscribe(s,tx,'tx');safe(s);
+  phase='订阅备份指示';await subscribe(s,s.b,'ind');safe(s);
+  if(typeof s.r.writeValueWithResponse!=='function'&&typeof s.r.writeValue!=='function')return close(s,'浏览器没有带确认的写入方法');
+  s.enabled=true;s.until=Date.now()+30000;ui('prepare').hidden=false;ui('prepare').scrollIntoView({block:'nearest'});
+  show('notice','已连接。30 秒内可确认一次准备请求，不会写入滤镜。');
+  timer(s,30000,'订阅结束，未发准备请求')
+ }catch(e){if(live===s)close(s,phase+' · '+err(e))}
+};
+ui('prepare').onclick=async ev=>{
+ const s=live;if(!ev.isTrusted||!s?.enabled||sent)return;
+ s.enabled=false;ui('prepare').hidden=true;
+ if(!confirm('确认已选自己的 X-T4，且未在拍摄或传输？将发送一次准备备份请求，可能弹出相机提示。不会取回备份文件、恢复设置或改配方。'))return close(s,'取消，未发准备请求');
+ if(s!==live)return;
+ if(Date.now()>s.until||s.g.connected===false||s.r.uuid.toLowerCase()!==R)return close(s,'会话已结束，未发准备请求');
+ sent=true;s.dispatched=true;s.last=null;show('req','已尝试一次');add('尝试准备请求 × 1');
+ timer(s,13000,'请求等待超时，不重发');
+ try{
+  const bytes=new Uint8Array([1,0]);
+  if(typeof s.r.writeValueWithResponse==='function')await s.r.writeValueWithResponse(bytes);
+  else await s.r.writeValue(bytes);
+  safe(s);s.ack=true;add('浏览器写入调用成功');show('req','调用成功','ok');
+  if(s.ready)return close(s,'请求后观察到 01 00，未取文件');
+  show('notice','正在等待状态指示，保持页面在前台，约 10 秒。');
+  timer(s,13000,'等待状态超时，不重发');
+  await new Promise(r=>setTimeout(r,10000));safe(s);
+  const last=pair(await s.b.readValue());safe(s);add('复读 '+(last||'格式异常'));close(s,last==='01 00'?'复读观察到 01 00，未取文件':'未观察到就绪信号，不重发')
+ }catch(e){if(live===s){show('req',s.ack?'复读失败':'写入未确认','warn');close(s,(s.ack?'复读':'请求')+' · '+err(e))}}
+};
+ui('stop').onclick=()=>close(live,'手动停止');
+window.addEventListener('pagehide',()=>close(live,'离开页面'));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)close(live,'页面进入后台')});
+ui('copy').onclick=async()=>{const t=ui('report');try{await navigator.clipboard.writeText(t.value);ui('copy').textContent='已复制'}catch{t.focus();t.select();ui('copy').textContent='请长按复制'}};
+show('notice',allowed?'先退出 XApp，拔掉 USB，保持拍摄画面。蓝牙仅检测备份准备，自动写入尚未开放。':'请用 Bluefy 通过 HTTPS 打开本页。')
+</script></body></html>
