@@ -16,7 +16,21 @@ const KinoTransport=(()=>{
  const ensure=(ok,code)=>{if(!ok)stop(code)};
  function view(v){ensure(v&&v.buffer&&Number.isInteger(v.byteLength),'DATA');return new DataView(v.buffer,v.byteOffset,v.byteLength)}
  function bytes(v){const d=view(v);return new Uint8Array(d.buffer,d.byteOffset,d.byteLength)}
- const str=v=>String.fromCharCode(...bytes(v).slice(0,64)).split('\0')[0].trim();
+ // Device Information uses strings, including the official product number
+ // https://fujifilm-dsc.com/en/manual/x-t4/technical_notes/spec/index.html
+ function infoText(value,field){
+  const data=bytes(value);
+  ensure(data.length<=128,field+'_FORMAT');
+  let text;
+  try{
+   const encoding=data[0]===0xff&&data[1]===0xfe?'utf-16le':
+      data[0]===0xfe&&data[1]===0xff?'utf-16be':'utf-8';
+   text=new TextDecoder(encoding,{fatal:true}).decode(data).replace(/[\0\s]+$/u,'').trim().toUpperCase()
+  }catch{stop(field+'_FORMAT')}
+  ensure(text.length>0,field+'_EMPTY');
+  ensure(/^[\x20-\x7e]+$/.test(text),field+'_FORMAT');
+  return text
+ }
  const uuid=v=>{const id=String(v).toLowerCase();return /^[a-f0-9]{4}$/.test(id)?'0000'+id+'-0000-1000-8000-00805f9b34fb':id};
  class Parts{
   constructor(){this.data=new Uint8Array(65536);this.pos=0;this.n=0;this.sum=0;this.eof=false}
@@ -119,9 +133,13 @@ const KinoTransport=(()=>{
      this.ch[key]=c
     }
    }
-   const model=str(await this.read('model')).toUpperCase(),fw=str(await this.read('firmware'));
-   ensure(/^(?:FUJIFILM )?X-T4$/.test(model),'MODEL');
-   ensure(/^0?2\.12$/.test(fw),'FIRMWARE')
+   this.phase('CHECK_MODEL');
+   const model=infoText(await this.read('model'),'MODEL');
+   ensure(/^(?:FUJIFILM[ _-]+)?(?:X[- ]?T4|FF190005)$/.test(model),
+    /^FF[0-9]{6}$/.test(model)?'MODEL_PRODUCT':'MODEL');
+   this.phase('CHECK_FW');
+   const fw=infoText(await this.read('firmware'),'FW');
+   ensure(/^(?:(?:V|VER\.?) *)?0?2\.12$/.test(fw),'FIRMWARE')
   }
   async read(k){const c=this.ch[k];ensure(c&&uuid(c.uuid)===IDs[k],'INTERFACE');return this.limited(()=>c.readValue())}
   async write(k,value){
