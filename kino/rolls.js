@@ -80,17 +80,18 @@ function button(key,i,txt,active){return '<button data-'+key+'="'+i+'" aria-pres
 function render(){
  const list=match(), [film,tags,mm,f,s,title,tip,style]=rows[idx];
  const set=samples[idx]||[], sample=side?set.at(-1):set[pic];
- const intro=native?'不装 Latent 也能拍。按题材选一套佳能 JPEG 配置。':'34 款胶卷 · 14 款有官方参考图 · 24–70mm f/4';
+ const intro=native?'不装 Latent 也能拍。按题材选一套佳能 JPEG 配置。':'34 款同图试色 · 14 款含官方图 · 试色照片不上传';
  const steps=native?
  '关机换普通卡，设 RAW + 大优 JPEG。拍摄 3 → 照片风格 → 用户定义 → INFO.，选基础风格后调整。白平衡另设。建议先记录旧值，佳能 JPEG 与胶卷效果会有差异。':
  '关机插入已安装 Latent 的卡。设完整 RAW 或 RAW + JPEG，关闭图像确认。按 INFO 选卷，按 SET 装卷。输出选仅预览，拍后按 INFO 查看。读写灯熄灭后关机取卡，用 Ritual Companion → 照片 → 全尺寸 → 冲洗。';
- const img=sample?'<figure><a href="'+sample.url+'" target="_blank" rel="noopener"><img referrerpolicy="no-referrer" src="'+sample.url+'" alt="'+film+' · '+sample.alt+'"><span hidden>图片暂时不可用，点此打开原图 ↗</span></a><figcaption><a href="'+sample.source+'" target="_blank" rel="noopener">Latent Studios ↗</a> · '+sample.label+' · 点图放大</figcaption></figure>':'<div class="noShot">暂无经核对的同卷样片，可在下方添加自己的照片。</div>';
+ const trying=!side&&proof.enabled(idx);
+ const img=trying?proof.markup(idx):sample?'<figure><a href="'+sample.url+'" target="_blank" rel="noopener"><img referrerpolicy="no-referrer" src="'+sample.url+'" alt="'+film+' · '+sample.alt+'"><span hidden>图片暂时不可用，点此打开原图 ↗</span></a><figcaption><a href="'+sample.source+'" target="_blank" rel="noopener">Latent Studios ↗</a> · '+sample.label+' · 点图放大</figcaption></figure>':proof.markup(idx);
  return '<div id="rolls"><div class="switch">'+button('route',0,'Latent 胶卷',!native)+button('route',1,'佳能直出',native)+'</div><p class="note">'+intro+'</p>'+
  '<div class="chips">'+categories.map((v,i)=>button('cat',i,v,i===cat)).join('')+'</div>'+
  '<div class="selectbar"><select aria-label="'+(native?'选择拍摄主题':'选择胶卷')+'">'+list.map(i=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+(native?rows[i][5]+' · '+rows[i][7]:rows[i][0]+(samples[i]?'　◉':''))+'</option>').join('')+'</select>'+
  '<button data-move="-1" aria-label="上一组">‹</button><button data-move="1" aria-label="下一组">›</button></div>'+
- '<article>'+(native?'':img)+
- (!native&&set.length>1&&!side?'<div class="chips shots">'+set.map((v,i)=>button('pic',i,v.alt,pic===i)).join('')+'</div>':'')+
+ (native?'':proof.header(idx,side))+'<article>'+(native?'':img)+
+ (!native&&!trying&&set.length>1&&!side?'<div class="chips shots">'+set.map((v,i)=>button('pic',i,v.alt,pic===i)).join('')+'</div>':'')+
  (side?'<p class="note">同一张人像，点选六款胶卷对照。来自 The Ritual 桌面版，实际机内效果因光线和相纸而异。</p><div class="chips same">'+compare.map(([i])=>button('pair',i,short(i),i===idx)).join('')+'</div>':'')+
  '<div class="subject"><div class="k">'+(native?style:film)+'</div><h1>'+title+'</h1></div>'+
  '<div class="spec">'+[['焦段',mm+' mm'],['光圈','f/'+f],['目标快门','1/'+s+' s']].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
@@ -98,8 +99,8 @@ function render(){
  '<p class="note">建议起点，非样片 EXIF。Av + 自动 ISO，检查实际快门。'+(+s>250?'要定格动作可换 Tv，固定快门后光圈由机身决定。':'光线不足可补光或用脚架拍静物。')+'</p></article>'+
  '<details '+(native?'open':'')+'><summary>'+(native?'普通卡怎么设置':'如何装卷与电脑冲洗')+'</summary><p>'+steps+'</p>'+(native?'':'<a href="'+os+'guide/" target="_blank" rel="noopener">Latent 官方指南 ↗</a>')+'</details>'+
  (!native?'<button class="compare" data-pair="'+(side?'-1':'0')+'">'+(side?'退出对照':'同一张人像 · 对比 6 款胶卷')+'</button><details id="personal"><summary>我的样片 · '+short(idx)+'</summary><p class="note">每款可留一张本机参考图。仅保存在当前浏览器，清除站点数据会删除。请保留原图。</p><div id="localPhoto"></div><label>选取或替换照片<input type="file" accept="image/jpeg,image/png,image/webp"></label><button hidden data-remove="1">移除本机样片</button><p role="status"></p></details>':'')+
- '<h2>'+categories[cat]+' · '+list.length+' 组</h2><div class="filmGrid">'+list.map(i=>button('pick',i,(!native&&samples[i]?'<img loading="lazy" referrerpolicy="no-referrer" src="'+samples[i][0].url+'" alt="">':'')+'<small>'+rows[i][5]+'</small><b>'+(native?rows[i][7]:rows[i][0])+'</b><small>'+rows[i][2]+' mm　f/'+rows[i][3]+(!native&&!samples[i]?' · 无官网图':'')+'</small>',i===idx)).join('')+'</div>'+
- '<p class="note">'+(native?'各题材提供一套佳能直出建议，切换回 Latent 可查看同题材的胶卷。':'◉ 表示有对应官网参考图。样片由 Latent Studios 网站提供，包含不同机型和桌面版作品。拍摄练习及参数由 Kino 推荐。')+'</p></div>';
+ '<h2>'+categories[cat]+' · '+list.length+' 组</h2><div class="filmGrid">'+list.map(i=>button('pick',i,(!native&&(trying||!samples[i])?'<canvas data-index="'+i+'"></canvas>':!native&&samples[i]?'<img loading="lazy" referrerpolicy="no-referrer" src="'+samples[i][0].url+'" alt="">':'')+'<small>'+rows[i][5]+'</small><b>'+(native?rows[i][7]:rows[i][0])+'</b><small>'+rows[i][2]+' mm　f/'+rows[i][3]+(!native&&(trying||!samples[i])?' · 估色':'')+'</small>',i===idx)).join('')+'</div>'+
+ '<p class="note">'+(native?'各题材提供一套佳能直出建议，切换回 Latent 可查看同题材的胶卷。':'◉ 表示有官网参考图。Kino 试色使用独立的近似参数，不包含 Latent 引擎。样片由 Latent Studios 网站提供，包含不同机型和桌面版作品。拍摄练习及参数由 Kino 推荐。')+'</p></div>';
 }
 function storage(){
  return db??=new Promise((ok,no)=>{
@@ -129,6 +130,7 @@ function bind(){
  const el=document.querySelector('#rolls');if(!el)return;
  function change(i){idx=i;side=false;pic=0;refresh()}
  function refresh(){root.innerHTML=render();bind();window.scrollTo(0,0)}
+ if(!native)proof.wire(el,idx,match(),rows,change,side);
  el.querySelector('select').onchange=e=>change(+e.target.value);
  el.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;e.stopPropagation();
@@ -136,8 +138,8 @@ function bind(){
   if('remove' in d){local(el.querySelector('#personal'),null);return}
   if('cat' in d){cat=+d.cat;return change(match()[0])}
   if('route' in d){native=!!+d.route;return change(idx)}
-  if('pick' in d)return change(+d.pick);
-  if('move' in d){let l=match();return change(l[(l.indexOf(idx)+ +d.move+l.length)%l.length])}
+  if('pick' in d){if(b.closest('.proofStrip'))proof.stay();return change(+d.pick)}
+  if('move' in d){if(!native&&!side&&proof.enabled(idx))proof.stay();let l=match();return change(l[(l.indexOf(idx)+ +d.move+l.length)%l.length])}
   if('pic' in d)pic=+d.pic;
   if('pair' in d){side=+d.pair>=0;cat=0;if(side)idx=+d.pair;pic=0}
   refresh();

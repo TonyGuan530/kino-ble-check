@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'unsafe-inline';img-src blob: https://os.latentritual.com https://latentstudios.art;base-uri 'none';form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'unsafe-inline';img-src blob: https://images.unsplash.com https://os.latentritual.com https://latentstudios.art;base-uri 'none';form-action 'none'">
 <meta name="theme-color" content="#f7f6f0">
 <title>Kino · 5D Mark III 拍摄手册</title>
 <style>
@@ -60,10 +60,24 @@ nav button{font-size:clamp(12px,3.45vw,14px)}
 #rolls [hidden]{display:none!important}
 @media(max-width:355px){.chips button{padding-inline:3px;font-size:12px}.spec div{padding-left:5px}}
 
+
+.tryBar,.sources,.proofTools,.proofStrip{display:flex;align-items:center;gap:6px}
+.tryBar{margin:8px 0 10px}.tryBar label,.tryBar button,.sources button,.proofTools button{font-size:14px;font-weight:600;min-height:42px;padding:5px 12px;background:#e6ede3;border-radius:11px;justify-content:center}
+.tryBar label{background:#174537;color:white;flex:1}.tryBar button{padding-inline:8px}
+.tryMsg{color:#a04128}.proofShot{border-radius:14px;overflow:hidden;background:#112e27;color:#faf8ed;display:grid;place-items:center;min-height:118px}
+.proofShot span{padding:24px}.proofShot canvas{width:100%;max-height:44vh;object-fit:contain;touch-action:pan-y pinch-zoom}
+.sources{margin:8px 0}.sources button{flex:1;min-height:36px;padding:2px 4px}
+.proofTools{justify-content:space-between;margin-top:9px}.proofTools button{min-height:38px;flex-shrink:0}
+.proofStrip{position:relative;align-items:stretch;overflow-x:auto;margin-top:9px;padding-bottom:4px;scrollbar-width:thin;overscroll-behavior-x:contain}
+.proofStrip button{flex:0 0 88px;border-radius:9px;overflow:hidden;text-align:left;background:#e7ebe2}
+.proofStrip span{display:block;padding:5px;white-space:nowrap;font-size:12px;overflow:hidden;text-overflow:ellipsis;width:88px}
+.proofStrip canvas,.filmGrid canvas{display:block;width:100%;aspect-ratio:1.5;object-fit:cover}
+.rollRef{font-size:14px;font-weight:600;color:#8a381c}
+@media(max-width:360px){.tryBar label,.tryBar button{font-size:12px;padding-inline:6px}}
 </style></head>
 <body><main>
 <header><div class="brand">kino<b>.</b></div><strong>EOS 5D Mark III</strong><a href="./?v=11c">X-T4 配方库 ↗</a></header>
 <nav aria-label="设置分类"></nav>
 <section id="view" aria-label="拍摄设置"></section>
 <footer><span>机身操作向导 · 不连接或写入相机</span><a href="https://www.canon.com.cn/supports/download/simsdetail/0301111801.html?modelId=136" target="_blank" rel="noopener">佳能中文说明书 ↗</a></footer>
-</main><script src="rolls.js?v=2"></script><script src="canon.js?v=2"></script></body></html>
+</main><script src="proof.js?v=3"></script><script src="rolls.js?v=3"></script><script src="canon.js?v=2"></script></body></html>
