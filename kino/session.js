@@ -145,13 +145,37 @@ const KinoLink=(()=>{
     if(visible())resume();else pause()
    })
   }
-  async run(register,approve,{last='',manual=false,pick=false,pending=false,onPending=()=>{}}={}){
+  get connected(){return !!(this.held&&this.connecting&&!this.signal.aborted&&this.device?.gatt?.connected!==false)}
+  halt(reason='STOP'){
+   if(this.signal.aborted)return;
+   const notify=this.held&&!this.refreshing&&!this.sending;
+   this.held=false;super.halt(reason);
+   if(notify)this.onLost?.(reason)
+  }
+  async refresh(report,capture){
+   if(this.refreshing)throw Error('BUSY');
+   this.check();if(!this.connected||document.hidden)throw Error('LINK_LOST');
+   this.report=report;this.refreshing=true;
+   let raw;
+   try{
+    raw=await this.repeatRead();this.check();
+    this.phase('PARSE');const slots=XT4.read(raw);
+    this.phase('STORE');await this.limited(()=>KinoLocal.remember(this.ref,raw));
+    this.check();if(capture)capture(raw);return {slots,ref:this.ref}
+   }catch(e){this.halt('READ_FAILED');throw e}
+   finally{raw?.fill(0);this.refreshing=false}
+  }
+  async run(register,approve,{last='',manual=false,pick=false,pending=false,onPending=()=>{},onLost=()=>{},sameOnly=false}={}){
    if(this.used)throw Error('NO_REPEAT');this.used=true;
    if(window.top!==window.self||!window.isSecureContext||typeof navigator.bluetooth?.requestDevice!=='function')throw Error('BROWSER');
    if(typeof DecompressionStream!=='function')throw Error('NO_INFLATE');
    let secret=null,raw=null;
    const guard=e=>{
     if(this.pairVisibility)return this.pairVisibility(e.type);
+    if(this.held&&!this.refreshing&&!this.sending&&e.type!=='pagehide'){
+     if(!document.hidden&&!this.connected)this.halt('LINK_LOST');
+     return
+    }
     if(e.type==='pagehide')this.halt('PAGE_LEFT');
     else if(document.hidden||document.visibilityState==='hidden')this.halt('VIS_STOP')
    };
@@ -166,6 +190,7 @@ const KinoLink=(()=>{
      finally{clearTimeout(timer)}
      this.check()
     }
+    if(sameOnly&&(!d||!last||register||pending))throw Error('LINK_LOST');
     if(!d){
      this.phase('PICK');
      const opts=manual?{acceptAllDevices:true}:{filters:prefixes.map(namePrefix=>({namePrefix}))};
@@ -200,13 +225,14 @@ const KinoLink=(()=>{
     raw=await this.receive();
     this.phase('PARSE');
     const slots=XT4.read(raw);
-    this.dispose();
     this.phase('STORE');
     await this.limited(()=>KinoLocal.remember(ref,raw));
     if(register||pending)await this.limited(()=>KinoLocal.rememberPair(ref,secret));
-    this.check();previous={ref,device:d};return {slots,ref}
+    this.check();previous={ref,device:d};
+    this.ref=ref;this.onLost=onLost;this.held=true;
+    return {slots,ref}
    }finally{
-    this.dispose();if(secret)secret.fill(0);if(raw)raw.fill(0)
+    if(!this.held)this.dispose();if(secret)secret.fill(0);if(raw)raw.fill(0)
    }
   }
  }

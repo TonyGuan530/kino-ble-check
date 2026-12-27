@@ -7,11 +7,19 @@ const films=['','PROVIA','Velvia','ASTIA','PRO Neg. Hi','PRO Neg. Std','Monochro
 const cats=['全部','实验','人像','街拍','风光','日常','夜景','动作','黑白'];
 const english=['All','C7 Test','Portrait','Street','Landscape','Daily','Night','Action','B&W'];
 let snap=null,queue=Array(7).fill(-1),chosen=-1,category=0,starred=false,photo='',busy=false,drag=null,ignoreUntil=0,toastTime,waiting=false;
-let favorites=new Set();
+let favorites=new Set(),past=[],future=[];
+function checkpoint(){past.push(queue.slice());past=past.slice(-30);future=[]}
+function rewind(from,to){
+ if(busy||!from.length)return;
+ to.push(queue.slice());queue=from.pop();chosen=-1;save();drawGrid();drawSlots();
+ toast(from===past?'已撤销草稿操作':'已重做草稿操作')
+}
+$('undo').onclick=()=>rewind(past,future);
+$('redo').onclick=()=>rewind(future,past);
 const storeKey='kino-ble-draft-v3';
 function valid(q){return Array.isArray(q)&&q.length===7&&q.every((v,i)=>Number.isInteger(v)&&v>=-1&&v<(i===6?48:47))}
-try{const v=JSON.parse(localStorage.getItem(storeKey)||'{}');if(valid(v.queue))queue=v.queue;if(Array.isArray(v.favorites))favorites=new Set(v.favorites)}catch{}
-function save(){try{localStorage.setItem(storeKey,JSON.stringify({queue,favorites:[...favorites]}))}catch{}}
+try{const v=JSON.parse(localStorage.getItem(storeKey)||'{}');if(valid(v.queue)){queue=v.queue;past=(v.past||[]).filter(valid).slice(-30);future=(v.future||[]).filter(valid).slice(-30)}if(Array.isArray(v.favorites))favorites=new Set(v.favorites)}catch{}
+function save(){try{localStorage.setItem(storeKey,JSON.stringify({queue,past,future,favorites:[...favorites]}))}catch{}}
 function toast(t){clearTimeout(toastTime);$('toast').textContent=t;$('toast').hidden=false;toastTime=setTimeout(()=>$('toast').hidden=true,3000)}
 function modal(html){$('detail').innerHTML=html;if(!$('sheet').open)$('sheet').showModal();$('sheet').scrollTop=0}
 function close(){if(!busy)$('sheet').close()}
@@ -47,17 +55,24 @@ function pending(){return queue.map((v,i)=>v>=0?i+1:0).filter(Boolean)}
 function drawSlots(){
  $('slots').innerHTML=queue.map((v,i)=>{
  const n=i+1,r=snap?.Recipes?.[n],x=v>=0?catalog[v]:item(n),name=v>=0?x.r.CameraName:r?.CameraName||'未读机身';
- return '<button data-slot="'+n+'" aria-label="C'+n+' '+esc(name)+'" class="slot '+(v>=0?'pending':'')+'"><strong>C'+n+(v>=0?'•':'')+'</strong>'+(x?picture(x):'<span class="stub">–</span>')+'<div><b>'+esc(v>=0?'草稿 · '+title(x).split(' · ').pop():r?(r.Empty?'空档':films[r.Settings.film]):'未读取')+'</b><small>'+esc(name)+'</small></div></button>'}).join('');
+ return '<button data-slot="'+n+'" aria-label="C'+n+' '+esc(name)+'" class="slot '+(v>=0?'pending':'')+'"><strong>C'+n+(v>=0?'•':'')+'</strong>'+(v>=0?picture(x):slotLabel(r))+'<div><b>'+esc(v>=0?'草稿 · '+title(x).split(' · ').pop():r?(r.Empty?'空档':films[r.Settings.film]):'未读取')+'</b><small>'+esc(name)+'</small></div></button>'}).join('');
  let a=pending().length;
- $('amount').textContent=a?'草稿 '+a+' / 7':snap?'七档记录':'本地草稿';
- $('reset').disabled=!a||busy;$('sync').disabled=busy||waiting;
- $('sync').textContent=busy?'处理中…':snap&&queue[6]>=0?'对比 C7 · 未写入':paired?'读取 X-T4':'连接 X-T4';
- $('route').textContent=(snap?(source==='历史备份'?'历史备份 · 非实时':'蓝牙读回 '+stamp):'尚未读取机身')+'　·　仅预览，不写入';
-
+ const linked=!!live?.connected;
+ $('state').classList.toggle('linked',linked);
+ $('state').textContent=busy?'正在读取…':linked?'X-T4 已连接':snap?'X-T4 已断开':'X-T4 未连接';
+ $('reread').textContent=linked?'刷新七档':paired?'重新连接':'连接相机';
+ $('reread').disabled=$('state').disabled=busy;
+ $('amount').textContent=a?'草稿 '+a+'/7':'';
+ $('reset').hidden=!a;$('reset').disabled=busy;
+ $('undo').disabled=!past.length||busy;$('redo').disabled=!future.length||busy;
+ $('sync').disabled=busy||waiting;
+ $('sync').textContent=busy?'读取中…':snap&&queue[6]>=0?'对比 C7':linked?'管理机身':paired?'连接并读取':'连接 X-T4';
+ $('route').textContent=(snap?(source==='历史备份'?'历史备份':linked?'蓝牙读回 '+stamp:'上次读回 '+stamp):'拖动或点选配方')+(a?' · 草稿待处理':'')
 }
 function assign(i,n){
  if(busy||!catalog[i]||!Number.isInteger(n)||n<1||n>7)return;
  if(i===47&&n!==7){toast('实验配方仅限 C7');return}
+ if(queue[n-1]!==i)checkpoint();
  queue[n-1]=i;chosen=-1;save();drawSlots();drawGrid();if(n===7&&snap)previewC7();else toast('C'+n+' 已加入草稿 · 机身未改')
 }
 function paramRows(s){
@@ -74,14 +89,14 @@ function paramRows(s){
 function detail(i){
  const x=catalog[i],parts=x.r.Note.split('｜').map(t=>t.trim()),test=i===47;
  const f=parts[2]||'',focus=f.replace('单点','单点 / Single point').replace('区域','区域 / Zone').replace('眼部','眼部 / Eye').replace('放大','放大 / Magnify');
- modal('<div id="hero">'+picture(x)+'</div><div class="pad"><small>调色示意 / Preview　·　'+esc(film(x))+'</small><h2>'+esc(title(x))+'</h2><b>'+esc(x.en)+'</b><code class="machine">'+esc(x.r.CameraName)+'</code><small>机身名 · On-camera name</small><div class="mini">'+queue.map((_,k)=>'<button data-place="'+(k+1)+'" '+(test&&k!==6?'disabled':'')+'>C'+(k+1)+'</button>').join('')+'</div><small>点档位加入草稿 · Tap a slot to stage</small>'+(test?'<p class="test">C7 实验预览只改胶片模拟与档名。下方参数仅为示意，实际对比沿用机身其他值。</p>':'<div class="row"><span>曝光 · Exposure</span><b>'+esc(parts[1])+'</b></div><div class="row"><span>对焦 · Focus</span><b>'+esc(focus)+'</b></div><div class="row"><span>补偿 · Exposure comp.</span><b>'+esc(parts[3])+'</b></div>')+'<h3>拍摄技巧 · Field notes</h3><p>'+esc(parts.at(-1))+'</p><p lang="en">'+esc(x.tip)+'</p><details><summary>配方参数 · Recipe settings</summary>'+(test?'<p>Velvia / 鲜艳 · C7 TEST VIVID</p>':paramRows(x.r.Settings))+'</details>'+(x.src?'<p>'+esc(x.src)+'</p>':'')+'</div>');
+ modal('<div id="hero">'+picture(x)+'</div><div class="pad"><small>调色示意 / Preview　·　'+esc(film(x))+'</small><h2>'+esc(title(x))+'</h2><b>'+esc(x.en)+'</b><code class="machine">'+esc(x.r.CameraName)+'</code><small>机身名 · On-camera name</small><div class="mini">'+queue.map((_,k)=>'<button data-place="'+(k+1)+'" '+(test&&k!==6?'disabled':'')+'>C'+(k+1)+'</button>').join('')+'</div><small>点档位加入草稿 · Tap a slot to stage</small>'+(test?'<p class="test">C7 实验预览只改胶片模拟与档名。下方参数仅为示意，实际对比沿用机身其他值。</p>':'<div class="row"><span>曝光 · Exposure</span><b>'+esc(parts[1])+'</b></div><div class="row"><span>对焦 · Focus</span><b>'+esc(focus)+'</b></div><div class="row"><span>补偿 · Exposure comp.</span><b>'+esc(parts[3])+'</b></div>')+'<h3>拍摄技巧 · Field notes</h3><p>'+esc(parts.at(-1))+'</p><p lang="en">'+esc(x.tip)+'</p><details><summary>配方参数 · Recipe settings</summary>'+(test?'<p>Velvia / 鲜艳 · 35 VIVID-DAYLIGHT</p>':paramRows(x.r.Settings))+'</details>'+(x.src?'<p>'+esc(x.src)+'</p>':'')+'</div>');
  $('detail').querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{close();assign(i,+b.dataset.place)})
 }
 function slotDetail(n){
  if(chosen>=0)return assign(chosen,n);
  let r=snap?.Recipes?.[n],v=queue[n-1];
  modal('<div class="pad"><h2>C'+n+' · '+(r?source:'尚未读取')+'</h2><p>'+esc(r?.CameraName||'')+'</p>'+(v>=0?'<b>草稿 · '+esc(title(catalog[v]))+'</b><button class="primary" id="remove">移出草稿</button>':'<p>选中配方，再点此档位。</p>')+(r&&!r.Empty?(r.issues?.length?'<p>部分字段待核验，隐藏详细参数。</p>':paramRows(r.Settings)):'')+'</div>');
- if($('remove'))$('remove').onclick=()=>{queue[n-1]=-1;save();close();drawSlots()}
+ if($('remove'))$('remove').onclick=()=>{checkpoint();queue[n-1]=-1;save();close();drawSlots()}
 }
 function select(i){chosen=chosen===i?-1:i;drawGrid();if(chosen>=0)document.querySelector('[data-select="'+i+'"]')?.focus({preventScroll:true});drawSlots();if(chosen>=0)toast(i===47?'实验档 · 请点 C7':'点 C1–C7 选择位置')}
 $('grid').onclick=e=>{
@@ -114,7 +129,6 @@ window.addEventListener('pointermove',moving);window.addEventListener('pointerup
 $('slots').onclick=e=>{const b=e.target.closest('[data-slot]');if(b&&!busy&&Date.now()>=ignoreUntil)slotDetail(+b.dataset.slot)};
 $('filters').onclick=e=>{const b=e.target.closest('button');if(b){category=+b.dataset.cat;drawGrid()}};
 $('query').oninput=drawGrid;$('star').onclick=()=>{starred=!starred;drawGrid()};
-$('reset').onclick=()=>{if(!busy){queue.fill(-1);chosen=-1;save();drawSlots();drawGrid()}};
+$('reset').onclick=()=>{if(!busy&&pending().length){checkpoint();queue.fill(-1);chosen=-1;save();drawSlots();drawGrid()}};
 $('loadphoto').onclick=()=>{if(photo){URL.revokeObjectURL(photo);photo='';$('loadphoto').textContent='换自己的照片 ↗';drawGrid();drawSlots()}else $('photo').click()};
 $('photo').onchange=e=>{const f=e.target.files[0];if(f){photo=URL.createObjectURL(f);$('loadphoto').textContent='恢复例图';drawGrid();drawSlots();e.target.value=''}};
-

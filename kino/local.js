@@ -56,8 +56,18 @@ const KinoLocal=(()=>{
  async function remember(ref,raw){
   const original='first/'+ref;
   if(!(await get(original)))await save(original,raw);
-  await save('last/'+ref,raw)
+  // Retain the last different C7. A refresh of the same settings must not erase it.
+  const old=await load('last/'+ref);
+  try{
+   if(old){
+    XT4.header(old);
+    const {first,stride}=XT4.layout,start=first+6*stride;
+    if(old.subarray(start,start+stride).some((v,i)=>raw[start+i]!==v))
+     await save('previous/'+ref,old)
+   }
+   await save('last/'+ref,raw)
+  }finally{old?.fill(0)}
  }
- return {deviceRef,savePending,pending,rememberPair,remember,clear,openKey:key,recall:ref=>load('pair/'+ref),first:ref=>load('first/'+ref),last:ref=>load('last/'+ref)}
+ return {trial:ref=>load('trial8/'+ref),checkpoint:(ref,raw)=>save('trial8/'+ref,raw),previous:ref=>load('previous/'+ref),deviceRef,savePending,pending,rememberPair,remember,clear,openKey:key,recall:ref=>load('pair/'+ref),first:ref=>load('first/'+ref),last:ref=>load('last/'+ref)}
 })();
 if(typeof module!=='undefined')module.exports=KinoLocal;

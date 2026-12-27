@@ -1,4 +1,4 @@
-/* Read-only settings transport, local to one explicitly selected X-T4.
+/* Settings transport, local to one explicitly selected X-T4.
    References: FujiKit sections 3.4–3.6 and Recipe Loader (NOTICES.txt). */
 'use strict';
 const KinoTransport=(()=>{
@@ -9,6 +9,7 @@ const KinoTransport=(()=>{
   apState:'a68e3f66-0fcc-4395-8d4c-aa980b5877fa',transferState:'bd17ba04-b76b-4892-a545-b73ba1f74dae',
   clockRequest:'f9150137-5d40-4801-a8dc-f7fc5b01da50',locationRequest:'ad06c7b7-f41a-46f4-a29a-712055319122',
   cameraState:'049ec406-ef75-4205-a390-08fe209c51f0',
+  restoreRequest:'f1897eb9-a9aa-40f0-8ce6-2fa7915bc459',restoreState:'4b3a413c-230f-42bc-b3ed-b1db2eadee82',
   commands:'6514eb81-4e8f-458d-aa2a-e691336cdfac',backup:'f14e7a88-6f57-4872-a69b-b47ef3295c9b',
   file:'af854c2e-b214-458e-97e2-912c4ecf2cb8',size:'7f3400fe-17e7-4b80-8a0e-81b0343c1b49',index:'051dd980-df9d-4472-a2e1-35811dd24ee1',
   meta:'c922ac69-9480-4348-8f4b-9ee29bc30d1d',part:'ac0c799a-fa6c-4df5-bbc5-bb95cce7e6ea',result:'68052e8a-fb91-404f-8847-0eb4be24308c',tx:'2e27ed9f-5506-41cd-ba48-dac06669ad95'
@@ -132,6 +133,10 @@ const KinoTransport=(()=>{
    for(const [svc,keys] of Object.entries(group)){
     const service=available.find(x=>uuid(x.uuid)===IDs[svc]);ensure(service,'NO_SERVICE');
     const chars=await this.limited(()=>service.getCharacteristics());
+    for(const optional of ['restoreRequest','restoreState']){
+     if((svc==='state'&&optional==='restoreState')||(svc==='commands'&&optional==='restoreRequest'))
+      this.ch[optional]=chars.find(x=>uuid(x.uuid)===IDs[optional])
+    }
     for(const key of keys){
      const c=chars.find(x=>uuid(x.uuid)===IDs[key]);ensure(c,'NO_INTERFACE');
      const p=c.properties;ensure(p,'NO_PROPERTIES');
@@ -171,15 +176,89 @@ const KinoTransport=(()=>{
     await this.subscribe(k,()=>{})
    }
   }
+  canSend(){
+   const state=this.ch.restoreState;
+   return !!(state?.properties?.indicate&&state.properties.read&&
+    ['restoreRequest','part','meta','result','index','size'].every(k=>{
+     const c=this.ch[k];return c?.properties?.write&&uuid(c.uuid)===IDs[k]&&!!(c.writeValueWithResponse||c.writeValue)
+    }))
+  }
+  async uploadTrial(packed){
+   ensure(this.canSend()&&this.connected&&!this.active&&this.sending,'NO_SEND');
+   const size=packed.length,tail=size%120;
+   ensure(size>120&&size<=65535&&tail>=1&&tail<=118,'PACK_SIZE');
+   const requireLink=()=>{this.check();ensure(this.connected&&!document.hidden,'LINK_LOST')};
+   const send=async(k,value)=>{
+    requireLink();const c=this.ch[k];
+    ensure(uuid(c.uuid)===IDs[k]&&c.properties.write,'NO_SEND');
+    const data=Uint8Array.from(value);
+    try{await this.limited(()=>c.writeValueWithResponse?c.writeValueWithResponse(data):c.writeValue(data))}
+    finally{data.fill(0)}
+   };
+   const ready=new Channel(this.signal);
+   if(!this.restoreSubscribed){
+    await this.subscribe('restoreState',v=>{
+     if(!this.restoreWait)return;
+     ensure(v.byteLength===2,'RESTORE_STATE');
+     this.restoreWait.push(v.getUint16(0,true))
+    });this.restoreSubscribed=true
+   }
+   this.phase('PREPARE_SEND');
+   await this.delay(10000);requireLink();
+   const initial=view(await this.read('restoreState'));
+   ensure(initial.byteLength===2&&initial.getUint16(0,true)===0,'RESTORE_BUSY');
+   this.tx=new Channel(this.signal);
+   const expect=async wanted=>{
+    const n=await this.tx.next(10000);requireLink();
+    ensure(n===wanted,'ACK_'+wanted)
+   };
+   let requested=false,commit=false;
+   try{
+    this.restoreWait=ready;requested=true;
+    await send('restoreRequest',[1,0]);
+    ensure(await ready.next(10000)===1,'RESTORE_BUSY');this.restoreWait=null;
+    this.phase('SEND_META');
+    await send('size',[120,0,0,0]);await send('index',[0,0,0,0]);
+    const meta=new Uint8Array(44);
+    meta.set(new TextEncoder().encode('backup.dat'));new DataView(meta.buffer).setUint32(40,size,true);
+    this.active=true;
+    await send('meta',meta);await expect(1);
+    const sum=packed.reduce((n,x)=>n+x,0)&65535;
+    for(let i=0;i<size;i+=120){
+     const bytes=packed.subarray(i,Math.min(size,i+120)),end=i+bytes.length===size;
+     const frame=new Uint8Array(6+bytes.length+(end?2:0)),v=new DataView(frame.buffer);
+     v.setUint16(0,end?65535:i/120,true);v.setUint32(2,frame.length-6,true);
+     frame.set(bytes,6);if(end)v.setUint16(frame.length-2,sum,true);
+     this.phase('SEND_PART',1+i/120);this.partSent=true;
+     try{await send('part',frame)}finally{frame.fill(0)}
+     await expect(end?3:2)
+    }
+    requireLink();this.phase('COMMIT');commit=true;
+    await send('result',[3,0]);
+    // The camera may disconnect after accepting the file. Only readback confirms success.
+   }catch(e){
+    if(requested&&!commit&&this.connected&&!document.hidden)try{await send('result',[2,0])}catch{}
+    throw e
+   }finally{this.active=false;this.restoreWait=null}
+  }
+  async repeatRead(){
+   ensure(this.subscribed&&!this.active&&this.asked,'STATE');
+   this.tx=new Channel(this.signal);this.asked=false;this.notified=false;this.frameNote='';
+   this.phase('REFRESH');
+   return this.receive()
+  }
   async receive(){
    const words=v=>{ensure(v.byteLength===2,'STATE');const n=v.getUint16(0,true);ensure(n===0||n===1,'STATE');return n};
+   if(!this.subscribed){
    this.phase('SUBSCRIBE');
    await this.subscribe('tx',v=>{
     if(!this.active)return;
     ensure(v.byteLength===4||v.byteLength===2,'TX');this.tx.push(v.getUint16(0,true))
    });
    await this.subscribe('ready',v=>{const s=words(v);if(this.asked&&!this.readingState&&s===1){this.notified=true;this.readyWake?.()}});
+   this.subscribed=true;
    await this.delay(3000);
+   }
    const initial=words(view(await this.read('ready')));this.check();
    this.phase(initial===0?'IDLE':'PREVIOUS_READY');this.phase('REQUEST');this.notified=false;
    await this.write('backup',[1,0]);
