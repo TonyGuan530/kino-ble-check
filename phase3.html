@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Kino · 通知与备份准备</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;background:#f4f5ef;color:#183e36;max-width:540px;font:15px/1.58 -apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif}header{padding:24px 20px;background:#173b35;color:white}header b{font:600 13px monospace;color:#f3ce91;letter-spacing:2px}h1{margin:8px 0 2px;font-size:24px}main{padding:15px}p{margin:5px 0 12px}section{background:white;padding:10px 16px;border-radius:15px;margin:12px 0}.step{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #e3ebe5}.step:last-child{border:none}.step span{text-align:right;color:#587167}.step .ok{color:#138060;font-weight:bold}.step .warn{color:#9b4917}button,textarea{border-radius:11px;border:1px solid #d1ded5;background:white;color:#173b35;min-height:46px;font:inherit;padding:8px 11px}button:disabled{opacity:.48}button{font-weight:600}nav{display:flex;gap:9px}#scan{background:#18654f;color:white;flex:1}small{display:block;font-size:13px;color:#5a6b63;margin:10px 0}#notice{background:#f5e7cf;color:#6a4618;border-radius:12px;padding:12px;white-space:pre-wrap;margin-top:12px}textarea{font:13px/1.6 monospace;width:100%;height:238px;resize:vertical}summary{cursor:pointer;font-weight:bold;padding:7px 0}h2{font-size:16px;margin:16px 0 6px}
+[hidden]{display:none!important}#prepare{margin:11px 0 0;background:#91502c;color:white;font-weight:bold;width:100%}details{margin:4px 0}h2{margin:10px 0 2px}textarea{height:206px}#notice{font-size:14px}button:disabled{opacity:.48}
+</style></head><body><header><b>KINO　 /　 X-T4　 /　 03</b><h1>蓝牙通知与备份准备</h1>先订阅两项状态，再由你决定是否请求</header><main>
+<details><summary>测试前 · 关闭上次检测页与 XApp</summary><p>只适用于你自己的 X-T4。电量充足，拔掉 USB，用 Bluefy 打开本页。相机进入连接设定 → 蓝牙/智能手机设置 → 配对注册，保持唤醒。关闭设备选择框里的后台连接开关。</p><p>这是一项实验。若相机提示恢复设置或不明操作，请取消并停止。勿在拍摄或传输时测试。</p></details>
+<section><div class="step">蓝牙连接<span id="link">未开始</span></div><div class="step">传输通知<span id="tx">未订阅</span></div><div class="step">备份状态指示<span id="ind">未订阅</span></div><div class="step">准备请求<span id="req">未发送</span></div></section>
+<nav><button id="scan">连接并订阅</button><button id="stop" disabled>停止</button></nav>
+<button id="prepare" hidden>准备备份 · 需再次确认</button>
+<div id="notice" role="status"></div>
+<small>订阅会短暂启用通知。准备请求可能触发机身提示。页面不下载文件、不请求恢复、不编辑配方、不处理密钥。测试结束主动断开，不上传日志。</small>
+<h2>本轮结果</h2><textarea id="report" readonly aria-label="结果"></textarea><button id="copy">复制结果</button>
+</main><script>
+'use strict';
+const ui=id=>document.getElementById(id);
+const TX='af854c2e-b214-458e-97e2-912c4ecf2cb8',STATE='4c0020fe-f3b6-40de-acc9-77d129067b14',OP='6514eb81-4e8f-458d-aa2a-e691336cdfac';
+const T='2e27ed9f-5506-41cd-ba48-dac06669ad95',B='11438c83-cfb0-4511-841b-759e0d2321c8',R='f14e7a88-6f57-4872-a69b-b47ef3295c9b';
+const allowed=window.isSecureContext&&!!navigator.bluetooth?.requestDevice;
+let live=null,log=[],sent=false;
+function show(id,t,cls=''){ui(id).textContent=t;ui(id).className=cls}
+function add(t){log.push(t);ui('report').value=log.join('\n');ui('report').scrollTop=ui('report').scrollHeight}
+function err(e){return ['SecurityError','NetworkError','InvalidStateError','NotAllowedError','NotFoundError','NotSupportedError','TypeError','AbortError'].includes(e?.name)?e.name:'其他错误'}
+function close(s,msg){
+ if(!s||s!==live)return;
+ live=null;clearTimeout(s.timer);ui('prepare').hidden=true;ui('stop').disabled=true;
+ for(let [c,h] of s.listeners)c.removeEventListener('characteristicvaluechanged',h);
+ if(s.d){
+  s.d.removeEventListener('gattserverdisconnected',s.drop);
+  try{s.d.gatt.disconnect()}catch{}
+ }
+ ui('scan').disabled=sent;show('link',s.d?'已请求断开':'已结束');show('notice',msg+' 请复制本轮结果。');add(msg)
+}
+function timer(s,ms,msg){clearTimeout(s.timer);s.timer=setTimeout(()=>close(s,msg),ms)}
+function safe(s){if(s!==live)throw new Error('stopped')}
+function pair(v){if(v?.byteLength!==2||typeof v.getUint8!=='function')return null;return [0,1].map(j=>v.getUint8(j).toString(16).padStart(2,'0')).join(' ')}
+async function subscribe(s,c,id){
+ const handle=e=>{
+  if(live!==s)return;
+  if(id==='tx'){s.txCount++;if(s.txCount===1)add('收到传输事件 · 不读取载荷');return}
+  const value=pair(e.target.value);if(!value)return;
+  if(s.last===value)return;s.last=value;
+  if(++s.events<=8)add((s.dispatched?'请求后':'请求前')+'状态事件 '+value);
+  if(value==='01 00'){
+    if(!s.dispatched){close(s,'请求前已出现 01 00，停止');return}
+    s.ready=true;if(s.ack)close(s,'请求后观察到 01 00，未取文件')
+  }
+ };
+ s.listeners.push([c,handle]);c.addEventListener('characteristicvaluechanged',handle);
+ await c.startNotifications();safe(s);show(id,'订阅已确认','ok');add((id==='tx'?'传输通知':'备份指示')+'订阅成功')
+}
+ui('scan').disabled=!allowed;
+ui('scan').onclick=async()=>{
+ if(live||!allowed||sent)return;
+ const s={listeners:[],txCount:0,events:0,ready:false};live=s;log=[];add('Kino BLE 03');
+ ui('stop').disabled=false;ui('scan').disabled=true;ui('prepare').hidden=true;
+ show('req','未发送');show('link','请选择 X-T4');show('tx','待检查');show('ind','待检查');show('notice','只选自己的相机。尚未发送准备请求。');
+ let phase='选择设备';
+ try{
+  const device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[STATE,TX,OP]});safe(s);
+  if(!/X[- ]?T4(?![0-9])/i.test(device.name||''))return close(s,'未确认 X-T4 名称');
+  s.d=device;s.drop=()=>close(s,'机身连接中断');device.addEventListener('gattserverdisconnected',s.drop);
+  phase='建立连接';timer(s,18000,'连接或订阅超时');
+  const g=await device.gatt.connect();if(live!==s){g.disconnect();return}
+  s.g=g;show('link','已连接','ok');add('GATT 已连接');phase='列举服务';
+  const services=await g.getPrimaryServices();safe(s);
+  async function find(a,b){
+    const svc=services.find(x=>x.uuid.toLowerCase()===a);if(!svc)throw new Error();
+    const cs=await svc.getCharacteristics();safe(s);const item=cs.find(x=>x.uuid.toLowerCase()===b);if(!item)throw new Error();return item
+  }
+  phase='备份状态';s.b=await find(STATE,B);safe(s);
+  phase='传输通知';const tx=await find(TX,T);safe(s);
+  phase='备份请求接口';s.r=await find(OP,R);safe(s);
+  if(!tx.properties.notify||!s.b.properties.indicate||!s.b.properties.read||!s.r.properties.write)return close(s,'接口属性不匹配');
+  phase='初始状态读取';const initial=pair(await s.b.readValue());safe(s);add('初始状态 '+(initial||'长度异常'));
+  if(initial!=='00 00')return close(s,'初始状态不符合试验条件');
+  phase='订阅传输通知';await subscribe(s,tx,'tx');safe(s);
+  phase='订阅备份指示';await subscribe(s,s.b,'ind');safe(s);
+  if(typeof s.r.writeValueWithResponse!=='function'&&typeof s.r.writeValue!=='function')return close(s,'浏览器没有带确认的写入方法');
+  s.enabled=true;s.until=Date.now()+30000;ui('prepare').hidden=false;
+  show('notice','两项订阅已确认。若愿意测试，请在 30 秒内点准备备份并确认一次。只测订阅可点停止。');
+  timer(s,30000,'订阅结束，未发准备请求')
+ }catch(e){if(live===s)close(s,phase+' · '+err(e))}
+};
+ui('prepare').onclick=async ev=>{
+ const s=live;if(!ev.isTrusted||!s?.enabled||sent)return;
+ s.enabled=false;ui('prepare').hidden=true;
+ if(!confirm('确认已选自己的 X-T4，且未在拍摄或传输？将发送一次准备备份请求，可能弹出相机提示。不会取回备份文件、恢复设置或改配方。'))return close(s,'取消，未发准备请求');
+ if(s!==live)return;
+ if(Date.now()>s.until||s.g.connected===false||s.r.uuid.toLowerCase()!==R)return close(s,'会话已结束，未发准备请求');
+ sent=true;s.dispatched=true;s.last=null;show('req','已尝试一次');add('尝试准备请求 × 1');
+ timer(s,13000,'请求等待超时，不重发');
+ try{
+  const bytes=new Uint8Array([1,0]);
+  if(typeof s.r.writeValueWithResponse==='function')await s.r.writeValueWithResponse(bytes);
+  else await s.r.writeValue(bytes);
+  safe(s);s.ack=true;add('浏览器写入调用成功');show('req','调用成功','ok');
+  if(s.ready)return close(s,'请求后观察到 01 00，未取文件');
+  show('notice','正在等待状态指示，保持页面在前台，约 10 秒。');
+  timer(s,13000,'等待状态超时，不重发');
+  await new Promise(r=>setTimeout(r,10000));safe(s);
+  const last=pair(await s.b.readValue());safe(s);add('复读 '+(last||'格式异常'));close(s,last==='01 00'?'复读观察到 01 00，未取文件':'未观察到就绪信号，不重发')
+ }catch(e){if(live===s){show('req',s.ack?'复读失败':'写入未确认','warn');close(s,(s.ack?'复读':'请求')+' · '+err(e))}}
+};
+ui('stop').onclick=()=>close(live,'手动停止');
+window.addEventListener('pagehide',()=>close(live,'离开页面'));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)close(live,'页面进入后台')});
+ui('copy').onclick=async()=>{const t=ui('report');try{await navigator.clipboard.writeText(t.value);ui('copy').textContent='已复制'}catch{t.focus();t.select();ui('copy').textContent='请长按复制'}};
+show('notice',allowed?'本页只测试通知和备份准备。请将手机靠近相机。':'请用 Bluefy 通过 HTTPS 打开本页。')
+</script></body></html>
