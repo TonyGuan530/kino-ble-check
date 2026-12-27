@@ -1,7 +1,7 @@
 Kino · X-T4 · Bluefy
-本页面为实验性客户端，非富士官方应用。仅在用户确认 C7 实验或撤销后请求机身恢复。
-配方和图片随页面公开。相机与配对数据只在浏览器本机使用；清理站点存储会删除它们。
-Camera data is confined to the local browser. Only the C7 trial and its undo use whole-file restore after explicit confirmation. X-T4 write support is experimental.
+本页面为实验性客户端，非富士官方应用。仅在用户逐次确认 C1–C7 同步或撤销后请求机身恢复。
+内置配方和示意图随页面公开。私人配方、相机与配对数据只在浏览器本机使用，清理站点存储会删除它们。
+Camera data is confined to the local browser. Only C1–C7 sync and undo use whole-file restore after explicit confirmation. X-T4 write support is experimental.
 
 Technical references
 https://github.com/sahankurt/recipe-loader/tree/a62a9c3d79c8f93b879fafc4db8baa53b2e888fb
