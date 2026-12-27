@@ -11,6 +11,27 @@ const KinoLink=(()=>{
   const sources=[e.device,e.target,e.currentTarget].filter(x=>x!=null);
   return sources.length>0&&sources.every(x=>same(d,x))
  }
+ // Web Bluetooth exposes a map keyed by company ID. Bluefy can deliver
+ // the entire manufacturer field as a single binary view including that ID.
+ function registrationField(data){
+  if(data==null)return 'NO_PAIR_FIELD';
+  const mapped=typeof data.get==='function';
+  const field=mapped?data.get(vendor):data;
+  if(field==null)return data.size===0?'AD_EMPTY':'AD_VENDOR';
+  let view;
+  if(ArrayBuffer.isView(field))view=new DataView(field.buffer,field.byteOffset,field.byteLength);
+  else if(field instanceof ArrayBuffer)view=new DataView(field);
+  else return 'AD_TYPE';
+  if(!view.byteLength)return 'AD_EMPTY';
+  let offset=0;
+  if(!mapped||view.byteLength===7){
+   if(view.byteLength<2||view.getUint16(0,true)!==vendor)return !mapped&&view.byteLength===5?'AD_UNTAGGED':'AD_VENDOR';
+   offset=2
+  }
+  if(view.byteLength-offset!==5)return 'PAIR_FORMAT';
+  if(view.getUint8(offset)!==2)return 'NOT_REGISTRATION';
+  return new Uint8Array(view.buffer,view.byteOffset+offset+1,4).slice()
+ }
  let previous=null;
  async function known(ref){
   if(!ref)return null;
@@ -33,6 +54,8 @@ const KinoLink=(()=>{
    return new Promise((resolve,reject)=>{
     let watch=null,away=false,paused=false,ended=false,interruptions=0,pausedAt=0;
     let waitTimer,hintTimer,graceTimer,recheck,rechecked=false,observed=false,matched=false,reason='NO_PAIR_FIELD';
+    const evidence=['NO_PAIR_FIELD','AD_EMPTY','AD_TYPE','AD_VENDOR','AD_UNTAGGED','PAIR_FORMAT','NOT_REGISTRATION'];
+    const note=code=>{if(evidence.indexOf(code)>evidence.indexOf(reason))reason=code};
     const clearWait=()=>{clearTimeout(waitTimer);clearTimeout(hintTimer);clearTimeout(graceTimer);clearTimeout(recheck)};
     const detach=()=>{
      const w=watch;if(!w)return;
@@ -58,15 +81,11 @@ const KinoLink=(()=>{
      if(!belongs(d,e))return;
      matched=true;clearTimeout(recheck);
      // Only fresh, foreground registration events from the selected camera.
-     if(Array.from(e.uuids||[]).some(u=>String(u).toLowerCase()===standby)){reason='NOT_REGISTRATION';return}
-     const payload=e.manufacturerData?.get?.(vendor);
-     if(!payload?.buffer){reason='NO_PAIR_FIELD';return}
-     if(![5,7].includes(payload.byteLength)){reason='PAIR_FORMAT';return}
-     const bytes=new Uint8Array(payload.buffer,payload.byteOffset,payload.byteLength);
-     if(bytes.length===7&&(bytes[0]!==0xd8||bytes[1]!==4)){reason='PAIR_FORMAT';return}
-     const v=bytes.subarray(bytes.length-5);
-     if(v[0]!==2){reason='NOT_REGISTRATION';return}
-     finish(null,v.slice(1))
+     if(Array.from(e.uuids||[]).some(u=>String(u).toLowerCase()===standby))return note('NOT_REGISTRATION');
+     let field;
+     try{field=registrationField(e.manufacturerData)}catch{return note('AD_TYPE')}
+     if(typeof field==='string')return note(field);
+     finish(null,field)
     };
     const attach=()=>{
      const w=watch={control:new AbortController(),started:false};
@@ -103,7 +122,7 @@ const KinoLink=(()=>{
       }
      }
      waitTimer=setTimeout(timeout,Math.min(left,30000));
-     hintTimer=setTimeout(()=>{if(!ended&&!paused)this.phase('WAIT_PAIR',matched?'mode':'listening')},6000);
+     hintTimer=setTimeout(()=>{if(!ended&&!paused)this.phase('WAIT_PAIR',matched?(reason==='NO_PAIR_FIELD'||reason==='AD_EMPTY'?'empty':'mode'):'listening')},6000);
      if(!watch)attach()
     };
     const pause=()=>{
