@@ -1,0 +1,43 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:auto;max-width:740px;padding:0 16px calc(32px + env(safe-area-inset-bottom));background:#f7f6f0;color:#142f29;font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+header,nav,summary{display:flex;align-items:center;justify-content:space-between}
+header{height:64px;border-bottom:1px solid #d1dbd2;font-size:13px}
+.brand{color:#142f29;font:bold 29px Arial;letter-spacing:-2px}
+.brand b{color:#ef7548}
+a{color:#963a1c;font-weight:650;text-decoration:none}
+main{outline:none}
+h1{font-size:25px;line-height:1.35;margin:20px 0 14px;letter-spacing:-.5px}
+h2{font-size:15px;margin:22px 0 9px;color:#456257}
+input,button{color:inherit;font:inherit;border:none;border-radius:12px}
+input{width:100%;background:white;border:1px solid #b9c9bf;padding:12px}
+button,summary{cursor:pointer;font-weight:650}
+nav{background:#e4e9e1;padding:4px;border-radius:12px;margin-top:10px}
+nav button{flex:1;background:none;font-size:14px;padding:10px 0;border-radius:9px}
+button[aria-pressed=true],.settings{background:#163e34;color:white}
+#back{padding:12px 0 0;background:none;color:#963a1c}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.card,.rows,.key{background:#fff;border-radius:13px}
+.card{color:inherit;padding:13px;border:1px solid #dbe2da;line-height:1.45}
+.card:active,summary:active{background:#f1e4d4}
+small{display:block;color:#4b655b;font-weight:450;font-size:13px;margin-top:6px}
+.key{padding:0 14px}
+.key+.key{border-top:1px solid #e2e8df}
+summary{list-style:none;min-height:50px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'＋';color:#a43e1e}
+.key[open] summary:after{content:'−'}
+.key p{margin:0;padding:0 0 12px}
+.key a{display:inline-block;padding-bottom:15px}
+.settings,aside{padding:14px 16px;border-radius:12px;font-weight:600}
+article h2{color:#963a1c}
+ul{padding-left:21px}
+li{margin:12px 0}
+li::marker{color:#d66237}
+aside{background:#e1eadf}
+.fix{border-left:3px solid #e87a4c;padding-left:13px}
+.reference,footer{font-size:13px;color:#52695e}
+footer{margin-top:26px;border-top:1px solid #d1dbd2;padding-top:14px}
+footer a{display:inline-block;padding-top:8px}
+@media(min-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:360px){body{padding-inline:11px}header{font-size:12px}.card{padding:10px}}
