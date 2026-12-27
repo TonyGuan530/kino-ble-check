@@ -145,7 +145,7 @@ const KinoLink=(()=>{
     if(visible())resume();else pause()
    })
   }
-  async run(register,approve,{last='',manual=false,pick=false,onPaired=()=>{}}={}){
+  async run(register,approve,{last='',manual=false,pick=false,pending=false,onPending=()=>{}}={}){
    if(this.used)throw Error('NO_REPEAT');this.used=true;
    if(window.top!==window.self||!window.isSecureContext||typeof navigator.bluetooth?.requestDevice!=='function')throw Error('BROWSER');
    if(typeof DecompressionStream!=='function')throw Error('NO_INFLATE');
@@ -159,7 +159,7 @@ const KinoLink=(()=>{
    this.listen(window,'pagehide',guard);this.listen(window,'pageshow',guard);
    try{
     let d=null;
-    if(!register&&last&&!manual&&!pick){
+    if(!register&&!pending&&last&&!manual&&!pick){
      this.phase('RECALL');
      let timer;
      try{d=await Promise.race([known(last).catch(()=>null),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),1800)})])}
@@ -183,29 +183,27 @@ const KinoLink=(()=>{
      this.check();
      secret=await this.registerSelected(d)
     }else{
-     secret=await this.limited(()=>KinoLocal.recall(ref));
+     secret=await this.limited(()=>pending?KinoLocal.pending(ref):KinoLocal.recall(ref));
      if(!secret||secret.length!==4)throw Error('NOT_PAIRED')
     }
     this.check();if(document.hidden||document.visibilityState==='hidden')throw Error('VIS_STOP');
     await this.discover(d);
     this.phase('IDENTIFY');
     await this.write('register',secret);
-    await this.write('client',new TextEncoder().encode('Kino\0'));
-    this.check();
+    await this.write('client',new TextEncoder().encode('Kino'));
+    this.check();await this.prepareConnection();
     if(register){
-     this.phase('CONFIRM');
-     if(!await approve('CAMERA')){this.check();throw Error('CANCEL')}
-     this.check();this.phase('SAVE_PAIR');
-     await this.limited(()=>KinoLocal.rememberPair(ref,secret));
-     this.check();previous={ref,device:d};onPaired(ref)
+     this.phase('SAVE_PENDING');
+     await this.limited(()=>KinoLocal.savePending(ref,secret));
+     this.check();onPending(ref)
     }
-    secret.fill(0);secret=null;
     raw=await this.receive();
     this.phase('PARSE');
     const slots=XT4.read(raw);
     this.dispose();
     this.phase('STORE');
     await this.limited(()=>KinoLocal.remember(ref,raw));
+    if(register||pending)await this.limited(()=>KinoLocal.rememberPair(ref,secret));
     this.check();previous={ref,device:d};return {slots,ref}
    }finally{
     this.dispose();if(secret)secret.fill(0);if(raw)raw.fill(0)

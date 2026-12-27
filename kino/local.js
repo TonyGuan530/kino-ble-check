@@ -47,12 +47,17 @@ const KinoLocal=(()=>{
   check.fill(0)
  }
  const clear=()=>access(s=>s.clear(),'readwrite');
- const rememberPair=(ref,registration)=>save('pair/'+ref,registration);
+ const savePending=(ref,registration)=>save('pending/'+ref,registration);
+ const pending=async ref=>(await load('pending/'+ref))||await load('pair/'+ref);
+ async function rememberPair(ref,registration){
+  await save('pair/'+ref,registration);
+  await access(s=>s.delete('pending/'+ref),'readwrite')
+ }
  async function remember(ref,raw){
   const original='first/'+ref;
   if(!(await get(original)))await save(original,raw);
   await save('last/'+ref,raw)
  }
- return {deviceRef,rememberPair,remember,clear,openKey:key,recall:ref=>load('pair/'+ref),first:ref=>load('first/'+ref),last:ref=>load('last/'+ref)}
+ return {deviceRef,savePending,pending,rememberPair,remember,clear,openKey:key,recall:ref=>load('pair/'+ref),first:ref=>load('first/'+ref),last:ref=>load('last/'+ref)}
 })();
 if(typeof module!=='undefined')module.exports=KinoLocal;

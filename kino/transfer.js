@@ -6,12 +6,16 @@ const KinoTransport=(()=>{
   info:'0000180a-0000-1000-8000-00805f9b34fb',model:'00002a24-0000-1000-8000-00805f9b34fb',firmware:'00002a26-0000-1000-8000-00805f9b34fb',
   basic:'91f1de68-dff6-466e-8b65-ff13b0f16fb8',register:'aba356eb-9633-4e60-b73f-f52516dbd671',client:'85b9163e-62d1-49ff-a6f5-054b4630d4a1',
   state:'4c0020fe-f3b6-40de-acc9-77d129067b14',ready:'11438c83-cfb0-4511-841b-759e0d2321c8',
+  apState:'a68e3f66-0fcc-4395-8d4c-aa980b5877fa',transferState:'bd17ba04-b76b-4892-a545-b73ba1f74dae',
+  clockRequest:'f9150137-5d40-4801-a8dc-f7fc5b01da50',locationRequest:'ad06c7b7-f41a-46f4-a29a-712055319122',
+  cameraState:'049ec406-ef75-4205-a390-08fe209c51f0',
   commands:'6514eb81-4e8f-458d-aa2a-e691336cdfac',backup:'f14e7a88-6f57-4872-a69b-b47ef3295c9b',
   file:'af854c2e-b214-458e-97e2-912c4ecf2cb8',size:'7f3400fe-17e7-4b80-8a0e-81b0343c1b49',index:'051dd980-df9d-4472-a2e1-35811dd24ee1',
   meta:'c922ac69-9480-4348-8f4b-9ee29bc30d1d',part:'ac0c799a-fa6c-4df5-bbc5-bb95cce7e6ea',result:'68052e8a-fb91-404f-8847-0eb4be24308c',tx:'2e27ed9f-5506-41cd-ba48-dac06669ad95'
  });
  const services=['info','basic','state','commands','file'].map(k=>IDs[k]);
- const group={info:['model','firmware'],basic:['register','client'],state:['ready'],commands:['backup'],file:['size','index','meta','part','result','tx']};
+ const initialization=['apState','transferState','clockRequest','locationRequest','cameraState'];
+ const group={info:['model','firmware'],basic:['register','client'],state:[...initialization,'ready'],commands:['backup'],file:['size','index','meta','part','result','tx']};
  const stop=code=>{throw new Error(code)};
  const ensure=(ok,code)=>{if(!ok)stop(code)};
  function view(v){ensure(v&&v.buffer&&Number.isInteger(v.byteLength),'DATA');return new DataView(v.buffer,v.byteOffset,v.byteLength)}
@@ -87,7 +91,7 @@ const KinoTransport=(()=>{
    })
   }
  }
- const allowedWrites={register:v=>v.length===4,client:v=>v.join()==='75,105,110,111,0',backup:v=>v.join()==='1,0',size:v=>v.join()==='120,0,0,0',index:v=>v.join()==='0,0,0,0',result:v=>v.join()==='3,0'||v.join()==='0,0'};
+ const allowedWrites={register:v=>v.length===4,client:v=>v.join()==='75,105,110,111',backup:v=>v.join()==='1,0',size:v=>v.join()==='120,0,0,0',index:v=>v.join()==='0,0,0,0',result:v=>v.join()==='3,0'||v.join()==='0,0'};
  class Reader{
   constructor(report){
    this.report=report;this.control=new AbortController();this.signal=this.control.signal;
@@ -128,7 +132,7 @@ const KinoTransport=(()=>{
      const c=chars.find(x=>uuid(x.uuid)===IDs[key]);ensure(c,'NO_INTERFACE');
      const p=c.properties;ensure(p,'NO_PROPERTIES');
      if(['model','firmware','ready','part','meta'].includes(key))ensure(p.read,'NO_READ');
-     if(key==='tx'||key==='ready')ensure(p.notify||p.indicate,'NO_NOTIFY');
+     if(key==='tx'||key==='ready'||initialization.includes(key))ensure(p.notify||p.indicate,'NO_NOTIFY');
      if(Object.hasOwn(allowedWrites,key))ensure(p.write&&(c.writeValueWithResponse||c.writeValue),'NO_ACK');
      this.ch[key]=c
     }
@@ -155,6 +159,14 @@ const KinoTransport=(()=>{
    });
    await this.limited(()=>c.startNotifications())
   }
+  async prepareConnection(){
+   // X-T4 notification sequence. Do not reply with phone time or location.
+   // See https://github.com/gkoh/furble/blob/master/lib/furble/FujifilmBasic.cpp
+   for(const k of initialization){
+    this.phase('LINK_'+k.replace('Request','').replace('State','').toUpperCase());
+    await this.subscribe(k,()=>{})
+   }
+  }
   async receive(){
    const words=v=>{ensure(v.byteLength===2,'STATE');const n=v.getUint16(0,true);ensure(n===0||n===1,'STATE');return n};
    this.phase('SUBSCRIBE');
@@ -162,19 +174,24 @@ const KinoTransport=(()=>{
     if(!this.active)return;
     ensure(v.byteLength===4||v.byteLength===2,'TX');this.tx.push(v.getUint16(0,true))
    });
-   await this.subscribe('ready',v=>{const s=words(v);if(this.asked&&!this.readingState&&s===1)this.notified=true});
+   await this.subscribe('ready',v=>{const s=words(v);if(this.asked&&!this.readingState&&s===1){this.notified=true;this.readyWake?.()}});
    await this.delay(3000);
    const initial=words(view(await this.read('ready')));this.check();
-   this.phase('REQUEST',initial);this.notified=false;
+   this.phase(initial===0?'IDLE':'PREVIOUS_READY');this.phase('REQUEST');this.notified=false;
    await this.write('backup',[1,0]);
-   for(let step=0;!this.notified&&step<6;step++){
-    await this.delay(2000);
-    if(!this.notified&&initial===0){
-     this.readingState=true;
-     const s=words(view(await this.read('ready')));
-     this.readingState=false;
-     if(s===1)this.notified=true
-    }
+   this.phase('REQUEST_ACK');
+   // Prefer a fresh indication. Avoid repeated status reads during camera preparation.
+   if(!this.notified)await new Promise((resolve,reject)=>{
+    const done=()=>{clearTimeout(t);this.signal.removeEventListener('abort',cancel);this.readyWake=null;resolve()};
+    const cancel=()=>{done();reject(Error(this.failure||'STOP'))};
+    const t=setTimeout(done,10500);
+    this.readyWake=done;this.signal.addEventListener('abort',cancel,{once:true})
+   });
+   this.check();
+   if(!this.notified&&initial===0){
+    this.phase('RECHECK');
+    this.readingState=true;
+    try{if(words(view(await this.read('ready')))===1)this.notified=true}finally{this.readingState=false}
    }
    ensure(this.notified,'NOT_READY');
    this.phase('RECEIVE',0);
