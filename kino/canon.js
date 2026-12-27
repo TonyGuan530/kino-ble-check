@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-const tabs=['场景','直出色彩','快门','对焦按键','体检'];
+const tabs=['场景','直出色彩','快门','对焦按键','体检','选卷'];
 const nav=document.querySelector('nav'), view=document.querySelector('#view');
 const scenes=[
  ['C1','日常','人像与街拍','Av','f/4','1/125','100–6400','最低快门','拍人对准近侧眼睛。人物在走动时把最低快门改为 1/250 秒，跑动就切 C2。','单次 ONE SHOT · 单点自动对焦','静音单拍 · 评价测光','人像或用户定义 1 · 自动白平衡','拍摄 2 → ISO 感光度设置 → 自动 ISO 范围、最低快门速度。达到 ISO 上限后，快门仍可能放慢。'],
@@ -77,19 +77,19 @@ function health(){return head('04 — CHECK','机身自检','逐项实测后再�
  ['按键与回放','检查两个拨轮、摇杆、AF-ON、快门半按与全按。切换档位，确认取景器和机顶屏显示正确。']
  ])+'<p class="note">手册第 106–111、296–301、344 页。机身总快门数不能从照片编号推算。</p>'}
 function render(){
- nav.innerHTML=tabs.map((n,i)=>'<button data-tab="'+i+'" aria-pressed="'+(i===tab)+'">'+n+'</button>').join('');
- view.innerHTML=[scene,colour,shutter,focus,health][tab]();count();
+ nav.innerHTML=[0,5,1,2,3,4].map(i=>'<button data-tab="'+i+'" aria-pressed="'+(i===tab)+'">'+tabs[i]+'</button>').join('');
+ view.innerHTML=[scene,colour,shutter,focus,health,rollGuide.render][tab]();rollGuide.bind();if(tab!==5)count();
 }
 function load(){
- const m=/^#([0-4])-([0-3])$/.exec(location.hash);
+ const m=/^#([0-5])-([0-3])$/.exec(location.hash);
  tab=m?+m[1]:0;mode=m?+m[2]:0;render();window.scrollTo(0,0)
 }
 document.addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b)return;
+ const b=e.target.closest('button');if(!b||b.closest('#rolls'))return;
  if(b.id==='reset'){view.querySelectorAll('input').forEach(c=>{c.checked=false;delete saved[c.dataset.key]});keep();count();return}
  const dest='#'+(b.dataset.tab??tab)+'-'+(b.dataset.mode??mode);
  if(location.hash===dest)window.scrollTo(0,0);else location.hash=dest
 });
-view.addEventListener('change',e=>{if(e.target.dataset.key){saved[e.target.dataset.key]=e.target.checked;keep();count()}});
+view.addEventListener('change',e=>{if(tab!==5&&e.target.dataset.key){saved[e.target.dataset.key]=e.target.checked;keep();count()}});
 window.addEventListener('hashchange',load);load();
 })();
