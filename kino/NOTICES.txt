@@ -1,0 +1,102 @@
+Kino · X-T4 · Bluefy
+本页面为实验性客户端，非富士官方应用。不会请求机身恢复。
+配方和图片随页面公开。相机与配对数据只在浏览器本机使用；清理站点存储会删除它们。
+Camera data is confined to the local browser. This build never requests a restore.
+
+Technical references
+https://github.com/sahankurt/recipe-loader/tree/a62a9c3d79c8f93b879fafc4db8baa53b2e888fb
+https://github.com/maam00/fujikit/blob/d2360cf98446aef84f6cd99a87a8d1268fd957c4/docs/FUJIFILM-PROTOCOL.md
+Layout and transport notices follow.
+MIT License
+
+Copyright (c) 2026 sahankurt
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+MIT License
+
+Copyright (c) 2026 Dial In contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Photo previews · Unsplash License https://unsplash.com/license
+示意照片仅经浏览器模拟调色，不代表机身实拍效果。
+walk  https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1
+warm  https://images.unsplash.com/photo-1524250502761-1ac6f2e30d43
+city  https://images.unsplash.com/photo-1519501025264-65ba15a82390
+lake  https://images.unsplash.com/photo-1470770841072-f978cf4d019e
+food  https://images.unsplash.com/photo-1476224203421-9ac39bcb3327
+neon  https://images.unsplash.com/photo-1519608487953-e999c86e7455
+japan  https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e
+fog  https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05
+breakfast  https://images.unsplash.com/photo-1490645935967-10de6ba17061
+sunset  https://images.unsplash.com/photo-1472120435266-53107fd0c44a
+kid  https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9
+dog  https://images.unsplash.com/photo-1552053831-71594a27632d
+bike  https://images.unsplash.com/photo-1485965120184-e220f721d03e
+back  https://images.unsplash.com/photo-1500534623283-312aade485b7
+face  https://images.unsplash.com/photo-1531123897727-8f129e1688ce
+pair  https://images.unsplash.com/photo-1529156069898-49953e39b3ac
+sun  https://images.unsplash.com/photo-1529139574466-a303027c1d8b
+woman  https://images.unsplash.com/photo-1524504388940-b1c1722653e1
+old  https://images.unsplash.com/photo-1516483638261-f4dbaf036963
+rain  https://images.unsplash.com/photo-1515694346937-94d85e41e6f0
+building  https://images.unsplash.com/photo-1486406146926-c627a92ad1ab
+market  https://images.unsplash.com/photo-1488459716781-31db52582fe9
+sea  https://images.unsplash.com/photo-1473116763249-2faaef81ccda
+leaves  https://images.unsplash.com/photo-1477414348463-c0eb7f1359b6
+tokyo  https://images.unsplash.com/photo-1513407030348-c983a97b98d8
+snow  https://images.unsplash.com/photo-1483728642387-6c3bdd6c93e5
+art  https://images.unsplash.com/photo-1561214115-f2f134cc4912
+cafe  https://images.unsplash.com/photo-1442512595331-e89e73853f31
+flat  https://images.unsplash.com/photo-1497215728101-856f4ea42174
+dinner  https://images.unsplash.com/photo-1517248135467-4c7edcad34c4
+street  https://images.unsplash.com/photo-1519608487953-e999c86e7455
+portrait  https://images.unsplash.com/photo-1534528741775-53994a69daeb
+stage  https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3
+trail  https://images.unsplash.com/photo-1514565131-fce0801e5785
+stars  https://images.unsplash.com/photo-1462331940025-496dfbfc7564
+cloud  https://images.unsplash.com/photo-1534088568595-a066f410bcda
+night  https://images.unsplash.com/photo-1536098561742-ca998e48cbcc
+mono  https://images.unsplash.com/photo-1511818966892-d7d671e672a2
+lens  https://images.unsplash.com/photo-1516035069371-29a1b244cc32
+road  https://images.unsplash.com/photo-1473448912268-2022ce9509d8
+forest  https://images.unsplash.com/photo-1441974231531-c6227db76b6e
+coast  https://images.unsplash.com/photo-1507525428034-b723cf961d3e
+bloom  https://images.unsplash.com/photo-1490750967868-88aa4486c946
+Reggie’s Portra · Reggie Ballesteros · Fuji X Weekly https://fujixweekly.com/2022/06/11/fujifilm-x-trans-iv-film-simulation-recipe-reggies-portra/
+Pacific Blues · Ritchie Roesch · Fuji X Weekly https://fujixweekly.com/2022/08/04/fujifilm-x-e4-x-trans-iv-film-simulation-recipe-pacific-blues/
+Kodachrome 64 · Ritchie Roesch · Fuji X Weekly https://fujixweekly.com/2020/05/27/my-fujifilm-x100v-kodachrome-64-film-simulation-recipe/
+Kodak Tri-X 400 · Anders Lindborg · Ritchie Roesch 调整版 https://fujixweekly.com/2020/06/18/fujifilm-x100v-film-simulation-recipe-kodak-tri-x-400/

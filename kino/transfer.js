@@ -1,0 +1,187 @@
+/* Read-only settings transport, local to one explicitly selected X-T4.
+   References: FujiKit sections 3.4–3.6 and Recipe Loader (NOTICES.txt). */
+'use strict';
+const KinoTransport=(()=>{
+ const IDs=Object.freeze({
+  info:'0000180a-0000-1000-8000-00805f9b34fb',model:'00002a24-0000-1000-8000-00805f9b34fb',firmware:'00002a26-0000-1000-8000-00805f9b34fb',
+  basic:'91f1de68-dff6-466e-8b65-ff13b0f16fb8',register:'aba356eb-9633-4e60-b73f-f52516dbd671',client:'85b9163e-62d1-49ff-a6f5-054b4630d4a1',
+  state:'4c0020fe-f3b6-40de-acc9-77d129067b14',ready:'11438c83-cfb0-4511-841b-759e0d2321c8',
+  commands:'6514eb81-4e8f-458d-aa2a-e691336cdfac',backup:'f14e7a88-6f57-4872-a69b-b47ef3295c9b',
+  file:'af854c2e-b214-458e-97e2-912c4ecf2cb8',size:'7f3400fe-17e7-4b80-8a0e-81b0343c1b49',index:'051dd980-df9d-4472-a2e1-35811dd24ee1',
+  meta:'c922ac69-9480-4348-8f4b-9ee29bc30d1d',part:'ac0c799a-fa6c-4df5-bbc5-bb95cce7e6ea',result:'68052e8a-fb91-404f-8847-0eb4be24308c',tx:'2e27ed9f-5506-41cd-ba48-dac06669ad95'
+ });
+ const services=['info','basic','state','commands','file'].map(k=>IDs[k]);
+ const group={info:['model','firmware'],basic:['register','client'],state:['ready'],commands:['backup'],file:['size','index','meta','part','result','tx']};
+ const stop=code=>{throw new Error(code)};
+ const ensure=(ok,code)=>{if(!ok)stop(code)};
+ function view(v){ensure(v&&v.buffer&&Number.isInteger(v.byteLength),'DATA');return new DataView(v.buffer,v.byteOffset,v.byteLength)}
+ function bytes(v){const d=view(v);return new Uint8Array(d.buffer,d.byteOffset,d.byteLength)}
+ const str=v=>String.fromCharCode(...bytes(v).slice(0,64)).split('\0')[0].trim();
+ const uuid=v=>{const id=String(v).toLowerCase();return /^[a-f0-9]{4}$/.test(id)?'0000'+id+'-0000-1000-8000-00805f9b34fb':id};
+ class Parts{
+  constructor(){this.data=new Uint8Array(65536);this.pos=0;this.n=0;this.sum=0;this.eof=false}
+  add(input){
+   const v=view(input);ensure(!this.eof&&v.byteLength>=6,'FRAME');
+   const seq=v.getUint16(0,true),len=v.getUint32(2,true),final=seq===65535;
+   ensure(len>0&&len<=122&&(v.byteLength===len+6||v.byteLength===128||v.byteLength===len+8),'LENGTH');
+   ensure(this.n<600&&(final||seq===this.n),'ORDER');
+   ensure(!final||len>=2,'TRAILER');
+   const body=bytes(v).subarray(6,6+len-(final?2:0));
+   ensure(this.pos+body.length<=this.data.length,'LIMIT');
+   this.data.set(body,this.pos);this.pos+=body.length;
+   for(const x of body)this.sum=(this.sum+x)&65535;
+   if(final){
+    ensure(v.getUint16(6+len-2,true)===this.sum,'CHECKSUM');
+    this.eof=true
+   }
+   this.n++
+  }
+  async finish(info){
+   const m=view(info);ensure(this.eof&&this.pos>0&&m.byteLength>=44,'END');
+   const reported=m.getUint32(40,true);
+   ensure(reported===this.pos||reported===XT4.layout.size,'META_SIZE');
+   const wire=this.data.slice(0,this.pos);
+   let out=wire;
+   if(wire[0]!==70){
+    ensure((wire[0]&15)===8&&((wire[0]<<8)+wire[1])%31===0,'ZLIB');
+    ensure(typeof DecompressionStream==='function','NO_INFLATE');
+    const reader=new Blob([wire]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+    let pos=0;out=new Uint8Array(XT4.layout.size);
+    try{while(true){
+     const {value,done}=await reader.read();if(done)break;
+     ensure(pos+value.length<=out.length,'EXPANDED');out.set(value,pos);pos+=value.length
+    }}finally{await reader.cancel().catch(()=>{})}
+    ensure(pos===out.length,'EXPANDED')
+   }
+   XT4.header(out);return out
+  }
+ }
+ class Channel {
+  constructor(signal){this.signal=signal;this.values=[];this.receive=null}
+  push(n){
+   if(this.receive)this.receive(n);
+   else{if(this.values.length>=5)stop('EVENT_FLOOD');this.values.push(n)}
+  }
+  next(ms){
+   if(this.signal.aborted)stop('STOP');
+   if(this.values.length)return Promise.resolve(this.values.shift());
+   return new Promise((resolve,reject)=>{
+    const finish=(v,error)=>{clearTimeout(t);this.receive=null;this.signal.removeEventListener('abort',abort);if(error)reject(Error(error));else resolve(v)};
+    const abort=()=>finish(null,'STOP');
+    const t=setTimeout(()=>finish(null,'TX_TIMEOUT'),ms);
+    this.receive=v=>finish(v);this.signal.addEventListener('abort',abort,{once:true})
+   })
+  }
+ }
+ const allowedWrites={register:v=>v.length===4,client:v=>v.join()==='75,105,110,111,0',backup:v=>v.join()==='1,0',size:v=>v.join()==='120,0,0,0',index:v=>v.join()==='0,0,0,0',result:v=>v.join()==='3,0'||v.join()==='0,0'};
+ class Reader{
+  constructor(report){
+   this.report=report;this.control=new AbortController();this.signal=this.control.signal;
+   this.subs=[];this.ch={};this.tx=new Channel(this.signal);this.active=false;this.asked=false;this.stage='START'
+  }
+  halt(reason='STOP'){
+   if(this.signal.aborted)return;
+   this.failure=reason;this.control.abort();this.dispose()
+  }
+  dispose(){
+   for(const [o,evt,fn] of this.subs.splice(0))o.removeEventListener(evt,fn);
+   try{if(this.connecting)this.device?.gatt?.disconnect()}catch{}
+   this.connecting=false
+  }
+  listen(o,evt,fn){o.addEventListener(evt,fn);this.subs.push([o,evt,fn])}
+  check(){if(this.signal.aborted)stop(this.failure||'STOP')}
+  phase(k,n){this.check();this.stage=k;this.report(k,n)}
+  async limited(op,ms=10000){
+   this.check();let timer,abort;
+   const expires=new Promise((_,reject)=>{
+    abort=()=>reject(Error(this.failure||'STOP'));
+    this.signal.addEventListener('abort',abort,{once:true});timer=setTimeout(()=>this.halt('TIMEOUT'),ms)
+   });
+   try{const v=await Promise.race([expires,Promise.resolve().then(()=>{this.check();return op()})]);this.check();return v}
+   finally{clearTimeout(timer);this.signal.removeEventListener('abort',abort)}
+  }
+  async delay(ms){await this.limited(()=>new Promise(resolve=>setTimeout(resolve,ms)),ms+3500)}
+  async discover(d){
+   this.phase('CONNECT');this.device=d;
+   this.listen(d,'gattserverdisconnected',()=>this.halt('LINK_LOST'));
+   this.connecting=true;
+   const g=await this.limited(async()=>{const link=await d.gatt.connect();if(this.signal.aborted){try{link.disconnect()}catch{}stop('STOP')}return link},16000);
+   const available=await this.limited(()=>g.getPrimaryServices());
+   for(const [svc,keys] of Object.entries(group)){
+    const service=available.find(x=>uuid(x.uuid)===IDs[svc]);ensure(service,'NO_SERVICE');
+    const chars=await this.limited(()=>service.getCharacteristics());
+    for(const key of keys){
+     const c=chars.find(x=>uuid(x.uuid)===IDs[key]);ensure(c,'NO_INTERFACE');
+     const p=c.properties;ensure(p,'NO_PROPERTIES');
+     if(['model','firmware','ready','part','meta'].includes(key))ensure(p.read,'NO_READ');
+     if(key==='tx'||key==='ready')ensure(p.notify||p.indicate,'NO_NOTIFY');
+     if(Object.hasOwn(allowedWrites,key))ensure(p.write&&(c.writeValueWithResponse||c.writeValue),'NO_ACK');
+     this.ch[key]=c
+    }
+   }
+   const model=str(await this.read('model')).toUpperCase(),fw=str(await this.read('firmware'));
+   ensure(/^(?:FUJIFILM )?X-T4$/.test(model),'MODEL');
+   ensure(/^0?2\.12$/.test(fw),'FIRMWARE')
+  }
+  async read(k){const c=this.ch[k];ensure(c&&uuid(c.uuid)===IDs[k],'INTERFACE');return this.limited(()=>c.readValue())}
+  async write(k,value){
+   const c=this.ch[k],v=Uint8Array.from(value);ensure(Object.hasOwn(allowedWrites,k)&&allowedWrites[k](v)&&c&&uuid(c.uuid)===IDs[k],'WRITE_BLOCKED');
+   if(k==='backup'){ensure(!this.asked,'NO_REPEAT');this.asked=true}
+   try{await this.limited(()=>c.writeValueWithResponse?c.writeValueWithResponse(v):c.writeValue(v))}
+   finally{if(k==='register')v.fill(0)}
+  }
+  async subscribe(k,fn){
+   const c=this.ch[k];this.listen(c,'characteristicvaluechanged',e=>{
+    if(this.signal.aborted||e.target!==c)return;
+    try{fn(view(e.target.value))}catch{this.halt('BAD_NOTICE')}
+   });
+   await this.limited(()=>c.startNotifications())
+  }
+  async receive(){
+   const words=v=>{ensure(v.byteLength===2,'STATE');const n=v.getUint16(0,true);ensure(n===0||n===1,'STATE');return n};
+   this.phase('SUBSCRIBE');
+   await this.subscribe('tx',v=>{
+    if(!this.active)return;
+    ensure(v.byteLength===4||v.byteLength===2,'TX');this.tx.push(v.getUint16(0,true))
+   });
+   await this.subscribe('ready',v=>{const s=words(v);if(this.asked&&!this.readingState&&s===1)this.notified=true});
+   await this.delay(3000);
+   const initial=words(view(await this.read('ready')));this.check();
+   this.phase('REQUEST',initial);this.notified=false;
+   await this.write('backup',[1,0]);
+   for(let step=0;!this.notified&&step<6;step++){
+    await this.delay(2000);
+    if(!this.notified&&initial===0){
+     this.readingState=true;
+     const s=words(view(await this.read('ready')));
+     this.readingState=false;
+     if(s===1)this.notified=true
+    }
+   }
+   ensure(this.notified,'NOT_READY');
+   this.phase('RECEIVE',0);
+   const frames=new Parts();
+   await this.write('size',[120,0,0,0]);
+   this.active=true;
+   let done=false;
+   try{
+    await this.write('index',[0,0,0,0]);
+    while(true){
+     const state=await this.tx.next(15000);this.check();
+     if(state===3)break;
+     ensure(!frames.eof&&state===(frames.n===0?1:2),'TX_STATE');
+     frames.add(await this.read('part'));if(frames.n===1||frames.n%8===0)this.phase('RECEIVE',frames.n)
+    }
+    this.phase('VERIFY',frames.n);
+    const raw=await this.limited(async()=>frames.finish(await this.read('meta')));
+    this.check();done=true;
+    await this.write('result',[3,0]);return raw
+   }catch(e){
+    if(!done&&!this.signal.aborted)try{await this.write('result',[0,0])}catch{}
+    throw e
+   }finally{this.active=false;frames.data.fill(0)}
+  }
+ }
+ return Object.freeze({Reader,Parts,services:Object.freeze(services),IDs})
+})();
+if(typeof module!=='undefined')module.exports=KinoTransport;
