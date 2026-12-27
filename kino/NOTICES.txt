@@ -52,50 +52,55 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Photo previews · Unsplash License https://unsplash.com/license
-示意照片仅经浏览器模拟调色，不代表机身实拍效果。
-walk  https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1
-warm  https://images.unsplash.com/photo-1524250502761-1ac6f2e30d43
-city  https://images.unsplash.com/photo-1519501025264-65ba15a82390
-lake  https://images.unsplash.com/photo-1470770841072-f978cf4d019e
-food  https://images.unsplash.com/photo-1476224203421-9ac39bcb3327
-neon  https://images.unsplash.com/photo-1519608487953-e999c86e7455
-japan  https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e
-fog  https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05
-breakfast  https://images.unsplash.com/photo-1490645935967-10de6ba17061
-sunset  https://images.unsplash.com/photo-1472120435266-53107fd0c44a
-kid  https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9
-dog  https://images.unsplash.com/photo-1552053831-71594a27632d
-bike  https://images.unsplash.com/photo-1485965120184-e220f721d03e
-back  https://images.unsplash.com/photo-1500534623283-312aade485b7
-face  https://images.unsplash.com/photo-1531123897727-8f129e1688ce
-pair  https://images.unsplash.com/photo-1529156069898-49953e39b3ac
-sun  https://images.unsplash.com/photo-1529139574466-a303027c1d8b
-woman  https://images.unsplash.com/photo-1524504388940-b1c1722653e1
-old  https://images.unsplash.com/photo-1516483638261-f4dbaf036963
-rain  https://images.unsplash.com/photo-1515694346937-94d85e41e6f0
-building  https://images.unsplash.com/photo-1486406146926-c627a92ad1ab
-market  https://images.unsplash.com/photo-1488459716781-31db52582fe9
-sea  https://images.unsplash.com/photo-1473116763249-2faaef81ccda
-leaves  https://images.unsplash.com/photo-1477414348463-c0eb7f1359b6
-tokyo  https://images.unsplash.com/photo-1513407030348-c983a97b98d8
-snow  https://images.unsplash.com/photo-1483728642387-6c3bdd6c93e5
-art  https://images.unsplash.com/photo-1561214115-f2f134cc4912
-cafe  https://images.unsplash.com/photo-1442512595331-e89e73853f31
-flat  https://images.unsplash.com/photo-1497215728101-856f4ea42174
-dinner  https://images.unsplash.com/photo-1517248135467-4c7edcad34c4
-street  https://images.unsplash.com/photo-1519608487953-e999c86e7455
-portrait  https://images.unsplash.com/photo-1534528741775-53994a69daeb
-stage  https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3
-trail  https://images.unsplash.com/photo-1514565131-fce0801e5785
-stars  https://images.unsplash.com/photo-1462331940025-496dfbfc7564
-cloud  https://images.unsplash.com/photo-1534088568595-a066f410bcda
-night  https://images.unsplash.com/photo-1536098561742-ca998e48cbcc
-mono  https://images.unsplash.com/photo-1511818966892-d7d671e672a2
-lens  https://images.unsplash.com/photo-1516035069371-29a1b244cc32
-road  https://images.unsplash.com/photo-1473448912268-2022ce9509d8
-forest  https://images.unsplash.com/photo-1441974231531-c6227db76b6e
-coast  https://images.unsplash.com/photo-1507525428034-b723cf961d3e
-bloom  https://images.unsplash.com/photo-1490750967868-88aa4486c946
+场景参考图不代表配方实拍。黑白及棕褐色配方使用网页去色或着色，自选照片为网页模拟。
+scene01  @kristina001  https://unsplash.com/photos/a-group-of-people-walking-down-a-tree-lined-street-26jiRi2PUmo  https://images.unsplash.com/photo-1687951367359-6c269e75c77f
+scene02  @omidajorlo7  https://unsplash.com/photos/a-man-looking-out-the-window-of-a-building-oI_qUeXKVJk  https://images.unsplash.com/photo-1678882949662-124607a63479
+scene03  @ryoji__iwata  https://unsplash.com/photos/aerial-photography-of-people-walking-in-the-intersection-street-during-daytime-vWfKaO0k9pc  https://images.unsplash.com/photo-1517586979036-b7d1e86b3345
+scene04  Unsplash  https://images.unsplash.com/photo-1470770841072-f978cf4d019e
+scene05  Unsplash  https://images.unsplash.com/photo-1476224203421-9ac39bcb3327
+scene06  @shawnanggg  https://unsplash.com/photos/neon-signs-illuminate-a-city-street-at-night-Xia-QV-6osg  https://images.unsplash.com/photo-1775119223367-03c12e0cbf27
+scene07  @kadykov  https://unsplash.com/photos/a-group-of-people-walking-down-a-street-4IlfbV1UX4U  https://images.unsplash.com/photo-1622819907440-74f7d08594e4
+scene08  @unkn0wncat  https://unsplash.com/photos/a-car-that-is-sitting-in-the-street-lGzimMYM_kU  https://images.unsplash.com/photo-1640826023723-1d9e62bdcc87
+scene09  @polarmermaid  https://unsplash.com/photos/selective-focus-photography-of-four-brown-croissant-breads-9_pVyi9Gx70  https://images.unsplash.com/photo-1569991808535-4c2b63dd377c
+scene10  Unsplash  https://images.unsplash.com/photo-1472120435266-53107fd0c44a
+scene11  @little_klein  https://unsplash.com/photos/boy-in-green-jacket-and-red-shirt-running-on-road-during-daytime-zxsdbx-af9Y  https://images.unsplash.com/photo-1623604407437-d8fce3bc61de
+scene12  @joeyc  https://unsplash.com/photos/shallow-focus-photography-of-white-shih-tzu-puppy-running-on-the-grass-qO-PIF84Vxg  https://images.unsplash.com/photo-1534361960057-19889db9621e
+scene13  @paolocandelo  https://unsplash.com/photos/time-lapse-photography-of-three-men-riding-bicycles-on-road-8tXukRrs7yk  https://images.unsplash.com/photo-1486425091969-f62210f08a26
+scene14  @sonniehiles  https://unsplash.com/photos/woman-standing-near-pond-10wjs03JJv8  https://images.unsplash.com/photo-1526927071144-dbe4c41835e4
+scene15  @mansuuu  https://unsplash.com/photos/portrait-of-woman-behind-of-leaf-aTTMAKIQKCk  https://images.unsplash.com/photo-1572314538528-03fb54b7fdc8
+scene16  @omarlopez1  https://unsplash.com/photos/woman-hugging-other-woman-while-smiling-at-beach-0-uzdU3gUYw  https://images.unsplash.com/photo-1530047139082-5435ca3c4614
+scene17  @srini2srinivas  https://unsplash.com/photos/a-person-wearing-a-hat-EoQfEw8xsYs  https://images.unsplash.com/photo-1666446099995-9db038ce1787
+scene18  @thevoncomplex  https://unsplash.com/photos/woman-in-pink-tank-top-and-white-shorts-3MvlGhagq4E  https://images.unsplash.com/photo-1584720223124-466ff369e7c2
+scene19  @kikikirke  https://unsplash.com/photos/a-cobblestone-street-in-a-european-city-vaM7bVIz4hU  https://images.unsplash.com/photo-1633106237908-1d73ab41272f
+scene20  @andyvult  https://unsplash.com/photos/person-in-black-pants-and-brown-boots-standing-on-gray-concrete-floor-dXw23FuyvqA  https://images.unsplash.com/photo-1624717276832-5c670de0fbe1
+scene21  @mintchap  https://unsplash.com/photos/a-red-bridge-over-a-river-9RALQdP-TEU  https://images.unsplash.com/photo-1666664333159-af126ac1d2e2
+scene22  @thevernon  https://unsplash.com/photos/woman-cooking-street-foods-QAkqxrH6mvc  https://images.unsplash.com/photo-1552912470-ee2e96439539
+scene23  @lanceanderson  https://unsplash.com/photos/calm-ocean-at-daytime-ybj2-X8-qcw  https://images.unsplash.com/photo-1574009183716-a8f34cfffc75
+scene24  @danfreemanphoto  https://unsplash.com/photos/fall-trees-beside-body-of-water-during-daytime-VAWqURK_Th0  https://images.unsplash.com/photo-1507100403890-47482dcd79e0
+scene25  Unsplash  https://images.unsplash.com/photo-1513407030348-c983a97b98d8
+scene26  @fabienfeub  https://unsplash.com/photos/a-snow-covered-field-with-trees-in-the-background-6K_WE8FB3bE  https://images.unsplash.com/photo-1635420280816-c0dc0ee8a7a7
+scene27  @2hmedia  https://unsplash.com/photos/a-statue-of-a-person-sitting-on-a-bench-I0l-c20a8zU  https://images.unsplash.com/photo-1678199765550-23144857a1c4
+scene28  @subagjav  https://unsplash.com/photos/latte-croissant-and-book-on-cafe-table-1k7TnX5GAww  https://images.unsplash.com/photo-1542372147193-a7aca54189cd
+scene29  @jessbaileydesigns  https://unsplash.com/photos/pen-near-black-lined-paper-and-eyeglasses-q10VITrVYUM  https://images.unsplash.com/photo-1542435503-956c469947f6
+scene30  @kwami_heude_50  https://unsplash.com/photos/people-gathered-around-a-table-preparing-food-together-8cxuRk9N0Ns  https://images.unsplash.com/photo-1763570645098-371723617ee9
+scene31  @valentinbvs  https://unsplash.com/photos/wet-street-at-night-in-tokyo-yVUQlyRlJSw  https://images.unsplash.com/photo-1601042879364-f3947d3f9c16
+scene32  @chesterwade  https://unsplash.com/photos/man-looking-at-glass-storefront-windowpane-during-night-msnyz9L6gs4  https://images.unsplash.com/photo-1508179522353-11ba468c4a1c
+scene33  @arstyy  https://unsplash.com/photos/man-in-gray-quarter-sleeved-shirt-singing-hgO1wFPXl3I  https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f
+scene34  @zacong  https://unsplash.com/photos/new-york-city-skyline-at-night-t8XP7MBLxsw  https://images.unsplash.com/photo-1505811210036-052144988918
+scene35  @dnsdgn  https://unsplash.com/photos/milky-way-on-mountains-9wH624ALFQA  https://images.unsplash.com/photo-1515705576963-95cad62945b6
+scene36  Unsplash  https://images.unsplash.com/photo-1534088568595-a066f410bcda
+scene37  @kellysikkema  https://unsplash.com/photos/woman-sitting-in-chair-writing-in-notebook-uFV1W5_rI0k  https://images.unsplash.com/photo-1772588627400-3cfb94322e5e
+scene38  @mroz  https://unsplash.com/photos/people-standing-near-lamp-post-and-building-VH7NuUbj104  https://images.unsplash.com/photo-1517328894681-0f5dfabd463c
+scene39  @johnnyhammer  https://unsplash.com/photos/grayscale-building-shadow-y6Ho8r_wMWg  https://images.unsplash.com/photo-1524213035991-cf1d6343a2ff
+scene40  @nordwood  https://unsplash.com/photos/black-and-gray-film-camera-near-printed-photos-F3Dde_9thd8  https://images.unsplash.com/photo-1510127034890-ba27508e9f1c
+scene41  @colepatrick  https://unsplash.com/photos/gray-concrete-road-under-white-sky-at-daytime-ST12kKBZmM4  https://images.unsplash.com/photo-1415663058438-995397760614
+scene42  @nighthawkstudio  https://unsplash.com/photos/man-in-black-jacket-standing-on-brown-rock-during-sunset-kH4U4sn3qt4  https://images.unsplash.com/photo-1602016082275-1c502e6d8100
+scene43  Unsplash  https://images.unsplash.com/photo-1441974231531-c6227db76b6e
+scene44  Unsplash  https://images.unsplash.com/photo-1524250502761-1ac6f2e30d43
+scene45  @itte  https://unsplash.com/photos/green-palm-tree-on-white-sand-beach-during-daytime-jmkMl20jNS0  https://images.unsplash.com/photo-1603477849227-705c424d1d80
+scene46  @solomonikvik  https://unsplash.com/photos/a-narrow-cobblestone-street-lined-with-buildings-JSC94CLC6sI  https://images.unsplash.com/photo-1623321582875-eaecd545e76a
+scene47  @haberdoedas  https://unsplash.com/photos/people-sit-at-tables-inside-a-dimly-lit-cafe-jQ1OoLGyDvw  https://images.unsplash.com/photo-1757413888443-579f283be22c
+scene48  Unsplash  https://images.unsplash.com/photo-1490750967868-88aa4486c946
 Reggie’s Portra · Reggie Ballesteros · Fuji X Weekly https://fujixweekly.com/2022/06/11/fujifilm-x-trans-iv-film-simulation-recipe-reggies-portra/
 Pacific Blues · Ritchie Roesch · Fuji X Weekly https://fujixweekly.com/2022/08/04/fujifilm-x-e4-x-trans-iv-film-simulation-recipe-pacific-blues/
 Kodachrome 64 · Ritchie Roesch · Fuji X Weekly https://fujixweekly.com/2020/05/27/my-fujifilm-x100v-kodachrome-64-film-simulation-recipe/
