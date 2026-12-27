@@ -1,0 +1,82 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Kino · 蓝牙连接检查</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;background:#f4f5ef;color:#183e36;max-width:540px;font:15px/1.58 -apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif}header{padding:24px 20px;background:#173b35;color:white}header b{font:600 13px monospace;color:#f3ce91;letter-spacing:2px}h1{margin:8px 0 2px;font-size:24px}main{padding:15px}p{margin:5px 0 12px}section{background:white;padding:10px 16px;border-radius:15px;margin:12px 0}.step{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #e3ebe5}.step:last-child{border:none}.step span{text-align:right;color:#587167}.step .ok{color:#138060;font-weight:bold}.step .warn{color:#9b4917}button,textarea{border-radius:11px;border:1px solid #d1ded5;background:white;color:#173b35;min-height:46px;font:inherit;padding:8px 11px}button:disabled{opacity:.48}button{font-weight:600}nav{display:flex;gap:9px}#scan{background:#18654f;color:white;flex:1}small{display:block;font-size:13px;color:#5a6b63;margin:10px 0}#notice{background:#f5e7cf;color:#6a4618;border-radius:12px;padding:12px;white-space:pre-wrap;margin-top:12px}textarea{font:13px/1.6 monospace;width:100%;height:238px;resize:vertical}summary{cursor:pointer;font-weight:bold;padding:7px 0}h2{font-size:16px;margin:16px 0 6px}
+</style></head><body><header><b>KINO　 /　 X-T4</b><h1>蓝牙状态只读检查</h1>第 2 步 · 只读两个状态，不更改设置</header><main>
+<details><summary>连接前先做这三步</summary><p>① 关机后拔掉 USB 线，再开机。关闭占用相机的其他 App。</p><p>② 在机身进入连接设定 → 蓝牙/智能手机设置 → 配对注册，停留在这个画面。</p><p>③ 用 Bluefy 通过 HTTPS 打开本页，允许蓝牙，只选择自己的 X-T4。</p></details>
+<section><div class="step">网页环境<span id="context"></span></div><div class="step">蓝牙接口<span id="ble"></span></div><div class="step">选择相机<span id="device">待选择</span></div><div class="step">蓝牙连接<span id="link">未开始</span></div><div class="step">候选服务<span id="svc">未检查</span></div><div class="step">关键特征<span id="chars">未检查</span></div></section>
+<nav><button id="scan">选 X-T4 并读状态</button><button id="stop" disabled>停止</button></nav>
+<div id="notice" role="status"></div><small>页面检查服务和特征，仅读取候选备份状态、恢复状态，结束后断开。不会触发快门、读取照片、读取或上传备份。结果只显示在本页。</small>
+<h2>可分享的检查结果</h2><textarea id="report" readonly aria-label="检查结果"></textarea><button id="copy">复制结果</button>
+<small>只含接口匹配情况和两个状态或错误类型，不包含相机名称、序列号、地址或配对码。候选项目依据其他富士机型的公开资料，不能据此判定 X-T4 一定可写。</small>
+</main><script>
+'use strict';
+const by=id=>document.getElementById(id), status=(id,text,cls='')=>{by(id).textContent=text;by(id).className=cls};
+const groups=[
+['请求','6514eb81-4e8f-458d-aa2a-e691336cdfac',['f14e7a88-6f57-4872-a69b-b47ef3295c9b','f1897eb9-a9aa-40f0-8ce6-2fa7915bc459']],
+['文件','af854c2e-b214-458e-97e2-912c4ecf2cb8',['7f3400fe-17e7-4b80-8a0e-81b0343c1b49','051dd980-df9d-4472-a2e1-35811dd24ee1','c922ac69-9480-4348-8f4b-9ee29bc30d1d','ac0c799a-fa6c-4df5-bbc5-bb95cce7e6ea','68052e8a-fb91-404f-8847-0eb4be24308c','2e27ed9f-5506-41cd-ba48-dac06669ad95']],
+['状态','4c0020fe-f3b6-40de-acc9-77d129067b14',['11438c83-cfb0-4511-841b-759e0d2321c8','4b3a413c-230f-42bc-b3ed-b1db2eadee82']]];
+let runId=0,session=null,lines=[];
+const permitted=!!navigator.bluetooth?.requestDevice&&window.isSecureContext;
+status('context',window.isSecureContext?'安全上下文':'需 HTTPS',window.isSecureContext?'ok':'warn');
+status('ble',navigator.bluetooth?.requestDevice?'已提供':'不可用',navigator.bluetooth?.requestDevice?'ok':'warn');
+by('scan').disabled=!permitted;
+function print(){by('report').value=['Kino BLE · 02',...['context','ble','device','link','svc','chars'].map(id=>id+' '+by(id).textContent),...lines].join('\n')}
+function finish(info){runId++;const p=session;session=null;clearTimeout(p?.timer);if(p?.d){try{p.d.gatt.disconnect()}catch{}}by('stop').disabled=true;by('scan').disabled=!permitted;status('notice',info);print()}
+function failName(e){return ['AbortError','NetworkError','SecurityError','NotFoundError','NotSupportedError','NotAllowedError','TypeError','InvalidStateError'].includes(e?.name)?e.name:'其他错误'}
+function props(v){return ['read','write','writeWithoutResponse','notify','indicate'].filter(k=>v?.[k]).map(k=>({read:'R',write:'W',writeWithoutResponse:'W0',notify:'N',indicate:'I'})[k]).join('/')||'?'}
+by('scan').onclick=async()=>{
+ if(!permitted||session)return;
+ const id=++runId,valid=()=>id===runId;
+ lines=[];session={};by('stop').disabled=false;by('scan').disabled=true;
+ status('device','等待选择');status('link','未开始');status('svc','未检查');status('chars','未检查');
+ status('notice','请只选自己的 X-T4。选不到时，检查机身配对注册画面。');print();
+ let phase='device';
+ try{
+  const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:groups.map(g=>g[1])});
+  if(!valid())return;
+  if(!/X[- ]?T4(?![0-9])/i.test(d.name||'')){status('device','无法确认型号','warn');finish('设备名称中未找到 X-T4，未发起连接。如相机已改名，请先确认设备。');return}
+  session.d=d;status('device','名称含 X-T4','ok');phase='link';status('link','连接中');print();
+  session.timer=setTimeout(()=>{if(valid())finish('连接或查询超时，已请求断开。请确认相机没有待确认提示。')},18000);
+  const g=await d.gatt.connect();
+  if(!valid()){try{g.disconnect()}catch{}return}
+  status('link','曾连接成功','ok');phase='svc';let services=0,chars=0,states=0;
+  let visible=null;
+  if(typeof g.getPrimaryServices==='function'){
+    try{visible=await g.getPrimaryServices()}catch{}
+  }
+  for(const [title,uuid,keys] of [groups[2],groups[0],groups[1]]){
+   if(!valid())return;
+   try{
+    const s=visible?.find(x=>x.uuid.toLowerCase()===uuid)||await g.getPrimaryService(uuid);if(!valid())return;services++;
+    const cs=await s.getCharacteristics();if(!valid())return;
+    const found=cs.filter(v=>keys.includes(v.uuid.toLowerCase()));
+    if(uuid===groups[2][1]){
+     for(let i=0;i<2;i++){
+      if(!valid())return;
+      const name=i?'恢复状态':'备份状态';
+      const item=found.find(x=>x.uuid.toLowerCase()===groups[2][2][i]);
+      if(!item||!item.properties?.read){lines.push(name+' 未发现可读项');continue}
+      try{
+       const val=await item.readValue();if(!valid())return;
+       if(val.byteLength===2&&typeof val.getUint8==='function'){
+        const pair=[0,1].map(j=>val.getUint8(j).toString(16).padStart(2,'0')).join(' ');
+        lines.push(name+' '+pair);states++;
+       }else lines.push(name+' 返回格式不符');
+      }catch(e){if(!valid())return;lines.push(name+' '+failName(e))}
+      print()
+     }
+    }
+    chars+=found.length;lines.push(title+' '+found.length+'/'+keys.length+' '+found.map(v=>v.uuid.slice(0,8)+' '+props(v.properties)).join(' '));
+   }catch(e){if(!valid())return;lines.push(title+' '+failName(e))}
+   status('svc',services+' / 3');status('chars',chars+' / 10');print()
+  }
+  finish('已读状态 '+states+' / 2，已请求断开。'+(states===2?'请复制结果。状态可读尚不能确认写入权限。':'未读到的项目可能与机型、配对状态或浏览器权限有关。请复制结果。'))
+ }catch(e){if(valid()){status(phase,failName(e),'warn');finish('未完成。检查蓝牙权限、机身是否停在配对注册，以及 XApp 是否已退出。')}}
+};
+by('stop').onclick=()=>finish('已取消。系统设备选择框需要手动关闭。');
+window.addEventListener('pagehide',()=>{if(session)finish('检查已停止')});
+by('copy').onclick=async()=>{let b=by('report');try{await navigator.clipboard.writeText(b.value);by('copy').textContent='已复制'}catch{b.focus();b.select();by('copy').textContent='请长按复制'}};
+status('notice',permitted?'准备就绪。第一次请停留在机身的配对注册画面。':'请在 Bluefy 中使用受信任的 HTTPS 页面。Windows 可在 Edge 或 Chrome 使用 localhost。');print()
+</script></body></html>
