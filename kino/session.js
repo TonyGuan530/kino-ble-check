@@ -27,56 +27,117 @@ const KinoLink=(()=>{
   async registerSelected(d){
    this.phase('WAIT_PAIR');
    if(typeof d.watchAdvertisements!=='function')throw Error('WATCH');
-   const stopWatch=new AbortController(),evt='advertisementreceived';
-   const legacy=typeof d.unwatchAdvertisements==='function';
-   let handle,old,hook=false,active=true,started=false,observed=false,matched=false;
-   let reason='NO_PAIR_FIELD',slot=null,hint;
-   try{
-    await this.limited(()=>new Promise((resolve,reject)=>{
-     handle=e=>{
-      if(!active||this.signal.aborted||slot||!e)return;
-      observed=true;
-      if(!belongs(d,e))return;
-      matched=true;
-      // Never consume standby, normal operating or unsupported registration profiles.
-      if(Array.from(e.uuids||[]).some(u=>String(u).toLowerCase()===standby)){reason='NOT_REGISTRATION';return}
-      const payload=e.manufacturerData?.get?.(vendor);
-      if(!payload?.buffer){reason='NO_PAIR_FIELD';return}
-      if(![5,7].includes(payload.byteLength)){reason='PAIR_FORMAT';return}
-      const bytes=new Uint8Array(payload.buffer,payload.byteOffset,payload.byteLength);
-      if(bytes.length===7&&(bytes[0]!==0xd8||bytes[1]!==4)){reason='PAIR_FORMAT';return}
-      const v=bytes.subarray(bytes.length-5);
-      if(v[0]!==2){reason='NOT_REGISTRATION';return}
-      slot=v.slice(1);resolve()
+   const evt='advertisementreceived',legacy=typeof d.unwatchAdvertisements==='function';
+   const deadline=Date.now()+60000;
+   const visible=()=>!document.hidden&&document.visibilityState!=='hidden';
+   return new Promise((resolve,reject)=>{
+    let watch=null,away=false,paused=false,ended=false,interruptions=0,pausedAt=0;
+    let waitTimer,hintTimer,graceTimer,recheck,rechecked=false,observed=false,matched=false,reason='NO_PAIR_FIELD';
+    const clearWait=()=>{clearTimeout(waitTimer);clearTimeout(hintTimer);clearTimeout(graceTimer);clearTimeout(recheck)};
+    const detach=()=>{
+     const w=watch;if(!w)return;
+     watch=null;
+     try{d.removeEventListener(evt,w.handle)}catch{}
+     try{if(w.hook&&d.onadvertisementreceived===w.handle)d.onadvertisementreceived=w.old??null}catch{}
+     w.control.abort();
+     try{if(legacy)Promise.resolve(d.unwatchAdvertisements()).catch(()=>{})}catch{}
+    };
+    const finish=(code,slot)=>{
+     if(ended)return;
+     ended=true;clearWait();
+     this.pairVisibility=null;this.continuePair=null;
+     this.signal.removeEventListener('abort',abort);detach();
+     if(code)reject(Error(code));else resolve(slot)
+    };
+    const abort=()=>finish(this.failure||'STOP');
+    const timeout=()=>finish(matched?reason:observed?'EVENT_DEVICE':!watch?.started?'WATCH_TIMEOUT':'NO_ADVERT');
+    const receive=e=>{
+     if(ended||paused||away||!visible()||this.signal.aborted||!e)return;
+     if(Date.now()>=deadline)return finish('PAIR_EXPIRED');
+     observed=true;
+     if(!belongs(d,e))return;
+     matched=true;clearTimeout(recheck);
+     // Only fresh, foreground registration events from the selected camera.
+     if(Array.from(e.uuids||[]).some(u=>String(u).toLowerCase()===standby)){reason='NOT_REGISTRATION';return}
+     const payload=e.manufacturerData?.get?.(vendor);
+     if(!payload?.buffer){reason='NO_PAIR_FIELD';return}
+     if(![5,7].includes(payload.byteLength)){reason='PAIR_FORMAT';return}
+     const bytes=new Uint8Array(payload.buffer,payload.byteOffset,payload.byteLength);
+     if(bytes.length===7&&(bytes[0]!==0xd8||bytes[1]!==4)){reason='PAIR_FORMAT';return}
+     const v=bytes.subarray(bytes.length-5);
+     if(v[0]!==2){reason='NOT_REGISTRATION';return}
+     finish(null,v.slice(1))
+    };
+    const attach=()=>{
+     const w=watch={control:new AbortController(),started:false};
+     w.handle=e=>{if(watch===w)receive(e)};
+     const failed=()=>{
+      if(ended||watch!==w)return;
+      if(paused)detach();else finish('WATCH')
      };
-     d.addEventListener(evt,handle);
-     try{old=d.onadvertisementreceived;if(old==null){d.onadvertisementreceived=handle;hook=true}}catch{}
-     hint=setTimeout(()=>{if(active&&!this.signal.aborted&&!slot)this.phase('WAIT_PAIR',matched?'mode':'listening')},6000);
      try{
-      const start=legacy?d.watchAdvertisements():d.watchAdvertisements({signal:stopWatch.signal});
-      Promise.resolve(start).then(()=>{started=true},()=>reject(Error('WATCH')))
-     }catch{reject(Error('WATCH'))}
-    }),30000);
-    this.check();return slot
-   }catch(e){
-    slot?.fill(0);
-    if(e.message==='TIMEOUT')throw Error(matched?reason:observed?'EVENT_DEVICE':!started?'WATCH_TIMEOUT':'NO_ADVERT');
-    throw e
-   }finally{
-    active=false;clearTimeout(hint);
-    if(handle)d.removeEventListener(evt,handle);
-    try{if(hook&&d.onadvertisementreceived===handle)d.onadvertisementreceived=old??null}catch{}
-    stopWatch.abort();
-    try{if(legacy)Promise.resolve(d.unwatchAdvertisements()).catch(()=>{})}catch{}
-   }
+      d.addEventListener(evt,w.handle);
+      try{w.old=d.onadvertisementreceived;if(w.old==null){d.onadvertisementreceived=w.handle;w.hook=true}}catch{}
+      const start=legacy?d.watchAdvertisements():d.watchAdvertisements({signal:w.control.signal});
+      Promise.resolve(start).then(()=>{w.started=true},failed)
+     }catch{failed()}
+    };
+    const resume=()=>{
+     if(ended||away||!visible())return;
+     const left=deadline-Date.now();
+     if(left<=0)return finish('PAIR_EXPIRED');
+     clearWait();
+     if(paused){
+      paused=false;
+      this.phase('WAIT_PAIR','resumed');
+      if(watch&&(Date.now()-pausedAt>=900||d.watchingAdvertisements===false))detach();
+      // A bridge may silently drop the old subscription while the page is hidden.
+      // Re-arm it at most once, before GATT and only in the foreground.
+      if(watch&&!rechecked){
+       const prior=watch;
+       recheck=setTimeout(()=>{
+        if(ended||paused||away||!visible()||watch!==prior||Date.now()>=deadline)return;
+        rechecked=true;detach();
+        if(!ended&&!paused&&visible())attach()
+       },2500)
+      }
+     }
+     waitTimer=setTimeout(timeout,Math.min(left,30000));
+     hintTimer=setTimeout(()=>{if(!ended&&!paused)this.phase('WAIT_PAIR',matched?'mode':'listening')},6000);
+     if(!watch)attach()
+    };
+    const pause=()=>{
+     if(!paused){pausedAt=Date.now();if(++interruptions>3)return finish('PAIR_INTERRUPTED')}
+     paused=true;clearWait();
+     this.phase(away?'PAGE_PAUSE':'VIS_PAUSE');
+     // Ignore every callback during a temporary overlay. Avoid opening a second
+     // watcher if the same live subscription survives a brief interruption.
+     if(away)detach();else graceTimer=setTimeout(detach,900);
+     waitTimer=setTimeout(()=>finish('PAIR_EXPIRED'),Math.max(0,deadline-Date.now()))
+    };
+    this.pairVisibility=type=>{
+     if(ended)return;
+     if(type==='pagehide')away=true;
+     if(type==='pageshow'||type==='user')away=false;
+     if(away||!visible())pause();else if(paused)resume()
+    };
+    this.continuePair=()=>{if(visible()&&paused)this.pairVisibility('user');return visible()};
+    this.signal.addEventListener('abort',abort,{once:true});
+    if(visible())resume();else pause()
+   })
   }
   async run(register,approve,{last='',manual=false,pick=false,onPaired=()=>{}}={}){
    if(this.used)throw Error('NO_REPEAT');this.used=true;
    if(window.top!==window.self||!window.isSecureContext||typeof navigator.bluetooth?.requestDevice!=='function')throw Error('BROWSER');
    if(typeof DecompressionStream!=='function')throw Error('NO_INFLATE');
    let secret=null,raw=null;
-   const guard=()=>{if(document.hidden)this.halt('HIDDEN')};
-   this.listen(document,'visibilitychange',guard);this.listen(window,'pagehide',()=>this.halt('HIDDEN'));
+   const guard=e=>{
+    if(this.pairVisibility)return this.pairVisibility(e.type);
+    if(e.type==='pagehide')this.halt('PAGE_LEFT');
+    else if(document.hidden||document.visibilityState==='hidden')this.halt('VIS_STOP')
+   };
+   this.listen(document,'visibilitychange',guard);
+   this.listen(window,'pagehide',guard);this.listen(window,'pageshow',guard);
    try{
     let d=null;
     if(!register&&last&&!manual&&!pick){
@@ -99,21 +160,22 @@ const KinoLink=(()=>{
     if(!register&&last&&last!==ref)throw Error('NOT_PAIRED');
     await this.limited(()=>KinoLocal.openKey());
     if(register){
-     if(!await approve('PAIR'))throw Error('CANCEL');
+     if(!await approve('PAIR')){this.check();throw Error('CANCEL')}
      this.check();
      secret=await this.registerSelected(d)
     }else{
      secret=await this.limited(()=>KinoLocal.recall(ref));
      if(!secret||secret.length!==4)throw Error('NOT_PAIRED')
     }
-    this.check();await this.discover(d);
+    this.check();if(document.hidden||document.visibilityState==='hidden')throw Error('VIS_STOP');
+    await this.discover(d);
     this.phase('IDENTIFY');
     await this.write('register',secret);
     await this.write('client',new TextEncoder().encode('Kino\0'));
     this.check();
     if(register){
      this.phase('CONFIRM');
-     if(!await approve('CAMERA'))throw Error('CANCEL');
+     if(!await approve('CAMERA')){this.check();throw Error('CANCEL')}
      this.check();this.phase('SAVE_PAIR');
      await this.limited(()=>KinoLocal.rememberPair(ref,secret));
      this.check();previous={ref,device:d};onPaired(ref)
