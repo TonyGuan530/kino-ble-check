@@ -1,30 +1,37 @@
-<!doctype html>
-<html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f7f6f0"><title>Kino · 我的 X-T4 配方库</title><link rel="stylesheet" href="library.css?v=11"><style>#canonGuide{margin-left:10px;border-left:1px solid #ccd4cc;padding:10px 0 10px 12px;color:#974222;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}header:has(#enter:disabled) #canonGuide{pointer-events:none;opacity:.45}@media(max-width:374px){#canonGuide{margin-left:5px;padding-left:7px;font-size:13px}#enter small{display:none}}</style></head>
-<body>
-<main id="main">
-<header>
-<div class="word" aria-label="Kino">kino<span>.</span></div>
-<button id="enter"><i class="dot"></i><span>X-T4</span><small>连接</small></button><a id="canonGuide" href="canon.html?v=2" target="_blank" rel="noopener" aria-label="打开佳能 5D3 拍摄手册">5D3</a>
-<div class="spacer"></div>
-<button id="search" aria-label="搜索配方" aria-expanded="false" data-icon="search"></button>
-<button id="connect" aria-label="管理相机" data-icon="settings"></button>
-</header>
-<div class="layout"><section>
-<div id="find" hidden><input id="query" type="search" placeholder="场景、光线、胶片模拟或英文档名" aria-label="搜索配方"><button id="done">完成</button></div>
-<div id="feature"></div>
-<div class="heading"><h1>配方库</h1><span id="count"></span><div class="spacer"></div><button id="loadphoto">用我的照片预览</button><input type="file" accept="image/*" id="photo" hidden></div>
-<nav id="filters" aria-label="配方分类"></nav>
-<div id="grid"></div>
-</section>
-<aside id="rack" aria-label="机身自定义档位">
-<div id="connection"><button id="state"></button><button id="reread"></button></div>
-<div id="slots"></div>
-<div class="actions"><button id="undo" aria-label="撤销排布" data-icon="undo"></button><button id="redo" aria-label="重做排布" data-icon="redo"></button><button id="reset">清空</button><button class="primary" id="sync">连接相机</button></div>
-</aside></div>
-</main>
-<dialog id="sheet" aria-label="Kino"><button id="x" aria-label="关闭" data-icon="close"></button><div id="detail"></div></dialog>
-<div id="toast" role="status" hidden></div>
-<script src="catalog.js?v=11"></script><script src="xt4.js?v=11"></script><script src="transfer.js?v=11"></script><script src="local.js?v=11"></script><script src="session.js?v=11"></script><script src="plan.js?v=11"></script><script src="library.js?v=11"></script><script src="mobile.js?v=11"></script></body></html>
+<meta name="theme-color" content="#f7f6f0"><title>Kino · 随身配方库</title>
+<link rel="stylesheet" href="library.css?v=12">
+<style>
+#lockScreen{min-height:96vh;min-height:96dvh;display:grid;place-items:center;padding:24px}
+#unlockForm{width:min(100%,342px);text-align:center;margin:auto}
+#lockScreen .word{font-size:64px;letter-spacing:-5px}
+#lockScreen h1{font-weight:600;font-size:21px;margin:44px 0 10px}
+#lockScreen small{line-height:1.65}
+#lockScreen input{text-align:center;letter-spacing:.6em;text-indent:.6em;font-size:24px;margin-top:22px;min-height:60px}
+#lockScreen button{margin:14px auto}
+#lockHint{min-height:42px;margin-top:10px}
+#lockHint.alert{color:var(--accent)}
+</style>
+<style>#canonGuide{margin-left:10px;border-left:1px solid #ccd4cc;padding:10px 0 10px 12px;color:#974222;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}header:has(#enter:disabled) #canonGuide{pointer-events:none;opacity:.45}@media(max-width:374px){#canonGuide{margin-left:5px;padding-left:7px;font-size:13px}#enter small{display:none}}</style>
+</head><body>
+<div id="lockScreen"><form id="unlockForm">
+<div class="word">kino<span>.</span></div>
+<h1>解锁配方库</h1>
+<small>首次输入六位密码，之后在此浏览器自动解锁。</small>
+<input id="pin" aria-label="六位密码" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" type="password" autocomplete="off" required disabled>
+<button type="submit" id="unlock" class="primary" disabled>解锁</button>
+<small id="lockHint" role="status">正在打开…</small>
+</form></div>
+<script src="unlock.js?v=12" defer></script>
+<script src="catalog.js?v=12"></script>
+<script src="xt4.js?v=12"></script>
+<script src="transfer.js?v=12"></script>
+<script src="local.js?v=12"></script>
+<script src="session.js?v=12"></script>
+<script src="plan.js?v=12"></script>
+<script src="library.js?v=12"></script>
+<script src="mobile.js?v=12"></script>
+</body></html>

@@ -33,3 +33,20 @@ body:has(dialog[open]){overflow:hidden}dialog{padding:0;border:0;background:var(
 #sendSteps [aria-current]{color:#ffbe8b;border-color:#ffb87c;font-weight:bold}
 .guardPage .guardWarning{color:#ffcb9c;font-weight:600;font-size:17px;line-height:1.5;margin:0 0 8px}
 .guardPage small{color:#bcd0c7;font-size:13px;line-height:1.7}
+
+.reviewing{--dock:268px}
+#review{margin:6px 0 0}
+#differences{display:flex;justify-content:space-between;width:100%;align-items:center;gap:6px;text-align:left;font-size:14px}
+#differences:disabled{opacity:1;min-height:30px}
+#target{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#differences span{color:var(--green);flex:none;font-weight:600}
+#caution{color:var(--dim);font-size:12px;line-height:1.45}
+@media(max-height:640px) and (max-width:959px){
+ .reviewing .slot{min-height:48px}.reviewing #connection{min-height:36px}.reviewing #connection button{min-height:36px}
+ .reviewing .actions{margin-top:5px}.reviewing #review{margin-top:0}
+}
+
+#lens{font-size:13px;font-weight:650;color:var(--green);max-width:38%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.heading{gap:8px}.shoot,.settings{display:block;font-size:13px;line-height:1.6}.shoot{margin:7px 0 1px;color:var(--dim)}.settings{font-weight:630;letter-spacing:-.25px;font-variant-numeric:tabular-nums}
+.shootPanel{margin-top:16px;padding:14px;border-radius:12px;background:var(--soft)}.shootPanel h3{margin-top:4px}.shootPanel p{color:var(--ink);font-size:14px}.lensRow{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line)}.lensRow button:first-child{text-align:left;padding:12px 0;flex:1}.lensRow .danger{padding:8px}.lensForm label{display:block;margin:12px 0}.lensForm input{margin-top:6px}
+@media(max-width:370px){.settings{font-size:11px}.heading{gap:5px}#loadphoto svg{display:none}#lens{max-width:33%}}
