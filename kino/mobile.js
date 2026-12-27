@@ -1,6 +1,6 @@
 'use strict';
 const phases={LINK_AP:'接收相机连接状态',LINK_TRANSFER:'接收传输状态',LINK_CLOCK:'订阅机身通知',LINK_LOCATION:'订阅机身通知',LINK_CAMERA:'等待机身连接',SAVE_PENDING:'登记请求已发出',IDLE:'正在准备读取',PREVIOUS_READY:'核对上次备份状态',REQUEST_ACK:'等待本次备份就绪',RECHECK:'核对机身备份状态',VIS_PAUSE:'正在等页面恢复显示',PAGE_PAUSE:'配对等待已暂停',SAVE_PAIR:'在本机加密保存登记记录',RECALL:'正在查找已登记的 X-T4',PICK:'选择附近的 X-T4',LOCAL:'检查本机加密存储',WAIT_PAIR:'等候配对注册信号',CONNECT:'连接相机',CHECK_MODEL:'确认 X-T4 机型',CHECK_FW:'核对机身固件',IDENTIFY:'向机身登记 Kino',CONFIRM:'请确认相机上的连接',SUBSCRIBE:'订阅备份状态',REQUEST:'等待机身准备备份',RECEIVE:'正在接收设置',VERIFY:'核对分包及文件长度',PARSE:'解析 C1–C7',STORE:'加密保存本次读回'};
-const errors={NotFoundError:'未选择 X-T4。确认 USB 已拔出、XApp 已退出。若列表里没看到自己的相机，可手动查找。',NotAllowedError:'Bluefy 没有获得蓝牙权限。',SecurityError:'蓝牙访问被拒绝，未继续。',NetworkError:'连接中断或机身未响应。请保持相机唤醒，勿重置配对。',MODEL:'所选机身的型号与 X-T4 不符，未发起登记。',MODEL_PRODUCT:'机身返回了其他产品编号，未发起登记。',MODEL_EMPTY:'相机尚未返回型号。请确认相机开机并保持配对注册画面。',MODEL_FORMAT:'机身型号的编码无法识别，未发起登记。',FW_FORMAT:'已确认 X-T4，固件版本的编码无法识别。',FW_EMPTY:'已确认 X-T4，机身尚未返回固件版本。',FIRMWARE:'当前仅匹配 X-T4 固件 2.12。',BROWSER:'请使用 Bluefy 在 HTTPS 下打开。',WATCH:'无法启动广播监听。检查 Bluefy 设置中的 Enable BLE Advertisements。',WATCH_TIMEOUT:'Bluefy 没有确认启动监听。请确认 Enable BLE Advertisements 已开启并重新打开网页。',EVENT_DEVICE:'收到广播，但无法核实来自所选 X-T4。已停止登记。',NOT_REGISTRATION:'收到信号，但机身未提供配对注册广播。请检查机身是否处于「配对注册」。',NO_PAIR_FIELD:'已收到相机广播，Bluefy 没有提供厂商数据。未发起登记。',AD_EMPTY:'已收到相机广播，但厂商数据为空。未发起登记。',AD_VENDOR:'未能核对富士厂商标识，已停止登记。',AD_UNTAGGED:'广播没有可核对的厂商标识，已停止登记。',AD_TYPE:'Bluefy 返回了尚未支持的数据格式，已停止登记。',PAIR_FORMAT:'这台 X-T4 提供了尚未支持的注册格式。已停止登记。',NO_ADVERT:'没收到广播。请在 Bluefy 设置打开 Enable BLE Advertisements，确认相机停在「配对注册」。无需删除现有配对。',LOCAL:'此浏览器未能安全保存数据。请在非隐私窗口中使用。',DEVICE_ID:'无法将配对与当前设备绑定。',VIS_STOP:'浏览器报告网页不可见，本次连接已停止。没有自动重发请求。',PAGE_LEFT:'浏览器发出了页面离开信号，已断开本次连接。没有自动重发请求。',PAIR_EXPIRED:'等待配对的时间已到。相机尚未登记。请确认机身仍在配对注册画面后再连接。',PAIR_INTERRUPTED:'浏览器多次中断显示。已停止等待，尚未发出登记请求。请重新打开 Kino。',CANCEL:'已取消。',STOP:'已停止。',NO_INFLATE:'浏览器缺少设置文件的解压能力。',NO_SERVICE:'机身未提供所需服务。',NO_INTERFACE:'所选机身的接口与 X-T4 记录不符。',NOT_READY:'机身没有确认本次备份就绪，未取文件。',NOT_PAIRED:'没有找到这台设备的 Kino 本地配对。首次使用请先登记。',CHECKSUM:'传输校验未通过，已丢弃本次数据。',TIMEOUT:'本次操作超时，没有重发。',LINK_LOST:'连接中断，本次数据已丢弃。',TX_TIMEOUT:'等候分包超时，备份不完整。',C7_REQUIRED:'需要先读到非空的 C7。',UNKNOWN_FIELDS:'档位有未确认的参数，无法生成可靠对比。'};
+const errors={SHORT_FRAME:'这个数据包没有收全，已停止读取。',FRAME_SIZE:'数据包超过机身接口的已知长度，已停止读取。',PAYLOAD_SIZE:'数据包标出的有效长度异常，已停止读取。',FRAME:'机身返回的数据包缺少完整包头。',ORDER:'机身数据包不连续，本次备份未保存。',TRAILER:'末包缺少校验值，本次备份未保存。',END:'没有收到完整的末包或文件信息。',META_SIZE:'文件信息和收到的数据长度不符。',ZLIB:'未识别备份压缩格式。',EXPANDED:'解压后的文件长度不符合 X-T4 设置备份格式。',NotFoundError:'未选择 X-T4。确认 USB 已拔出、XApp 已退出。若列表里没看到自己的相机，可手动查找。',NotAllowedError:'Bluefy 没有获得蓝牙权限。',SecurityError:'蓝牙访问被拒绝，未继续。',NetworkError:'连接中断或机身未响应。请保持相机唤醒，勿重置配对。',MODEL:'所选机身的型号与 X-T4 不符，未发起登记。',MODEL_PRODUCT:'机身返回了其他产品编号，未发起登记。',MODEL_EMPTY:'相机尚未返回型号。请确认相机开机并保持配对注册画面。',MODEL_FORMAT:'机身型号的编码无法识别，未发起登记。',FW_FORMAT:'已确认 X-T4，固件版本的编码无法识别。',FW_EMPTY:'已确认 X-T4，机身尚未返回固件版本。',FIRMWARE:'当前仅匹配 X-T4 固件 2.12。',BROWSER:'请使用 Bluefy 在 HTTPS 下打开。',WATCH:'无法启动广播监听。检查 Bluefy 设置中的 Enable BLE Advertisements。',WATCH_TIMEOUT:'Bluefy 没有确认启动监听。请确认 Enable BLE Advertisements 已开启并重新打开网页。',EVENT_DEVICE:'收到广播，但无法核实来自所选 X-T4。已停止登记。',NOT_REGISTRATION:'收到信号，但机身未提供配对注册广播。请检查机身是否处于「配对注册」。',NO_PAIR_FIELD:'已收到相机广播，Bluefy 没有提供厂商数据。未发起登记。',AD_EMPTY:'已收到相机广播，但厂商数据为空。未发起登记。',AD_VENDOR:'未能核对富士厂商标识，已停止登记。',AD_UNTAGGED:'广播没有可核对的厂商标识，已停止登记。',AD_TYPE:'Bluefy 返回了尚未支持的数据格式，已停止登记。',PAIR_FORMAT:'这台 X-T4 提供了尚未支持的注册格式。已停止登记。',NO_ADVERT:'没收到广播。请在 Bluefy 设置打开 Enable BLE Advertisements，确认相机停在「配对注册」。无需删除现有配对。',LOCAL:'此浏览器未能安全保存数据。请在非隐私窗口中使用。',DEVICE_ID:'无法将配对与当前设备绑定。',VIS_STOP:'浏览器报告网页不可见，本次连接已停止。没有自动重发请求。',PAGE_LEFT:'浏览器发出了页面离开信号，已断开本次连接。没有自动重发请求。',PAIR_EXPIRED:'等待配对的时间已到。相机尚未登记。请确认机身仍在配对注册画面后再连接。',PAIR_INTERRUPTED:'浏览器多次中断显示。已停止等待，尚未发出登记请求。请重新打开 Kino。',CANCEL:'已取消。',STOP:'已停止。',NO_INFLATE:'浏览器缺少设置文件的解压能力。',NO_SERVICE:'机身未提供所需服务。',NO_INTERFACE:'所选机身的接口与 X-T4 记录不符。',NOT_READY:'机身没有确认本次备份就绪，未取文件。',NOT_PAIRED:'没有找到这台设备的 Kino 本地配对。首次使用请先登记。',CHECKSUM:'传输校验未通过，已丢弃本次数据。',TIMEOUT:'本次操作超时，没有重发。',LINK_LOST:'连接中断，本次数据已丢弃。',TX_TIMEOUT:'等候分包超时，备份不完整。',C7_REQUIRED:'需要先读到非空的 C7。',UNKNOWN_FIELDS:'档位有未确认的参数，无法生成可靠对比。'};
 let current=null,lastReport='',source='',stamp='',paired=false;
 function mark(s){try{localStorage.setItem('kino.verified.v6',s?'1':'0')}catch{}paired=s}
 try{paired=localStorage.getItem('kino.verified.v6')==='1'}catch{}
@@ -16,9 +16,12 @@ function panel(){
  $('old').hidden=!paired&&!pendingRef();
  if(pendingRef()){
   const btn=document.createElement('button');btn.className='sub';btn.id='verifyExisting';
-  btn.textContent='机身配对目标已有 Kino · 验证读取';
+  btn.textContent='机身已有 Kino · 验证读取';btn.className='primary';
   btn.onclick=e=>{if(e.isTrusted)start(false,{pending:true})};
-  $('old').before(btn)
+  const first=$('pairNow').closest('details');
+  first.open=false;first.before(btn);
+  $('detail').querySelector('h2').textContent='验证 X-T4 的七个档位';
+  $('detail').querySelector('p').textContent='如果机身配对目标已是 Kino，请回到拍摄画面，拔掉 USB，退出 XApp。点下方按钮读取机身设置，不会改写配方。';
  }
  if(lastReport)reportButton($('detail').firstChild,lastReport);
  $('resume').onclick=e=>{if(e.isTrusted)start(false)};
@@ -89,7 +92,8 @@ async function start(register,options={}){
   $('sheet').close();toast('已读取七个档位 · 未改写机身')
  }catch(e){
   const code=Object.hasOwn(errors,e.message)?e.message:['NotFoundError','NotAllowedError','NetworkError','NotSupportedError','SecurityError','AbortError'].includes(e.name)?e.name:/^[A-Z_]{2,30}$/.test(e.message)?e.message:'INVALID';
-  lastReport=steps.join(' / ')+' / '+code;
+  const shape=['RECEIVE','VERIFY','PARSE'].includes(current.stage)?current.frameNote:null;
+  lastReport=steps.join(' / ')+' / '+code+(shape?' / '+shape:'');
   msg(code==='NOT_PAIRED'?'请先在 Kino 登记相机':titles[current.stage]||'未完成七档读取',errors[code]||('已停止在「'+(phases[current.stage]||'读取')+'」。没有写入配方。'));
   if(current.stage==='PICK'||current.stage==='RECALL'||(current.stage==='CONNECT'&&!register&&!steps.includes('PICK'))){
    const action=document.createElement('button');action.className='primary';
@@ -100,7 +104,9 @@ async function start(register,options={}){
   if(code==='NOT_PAIRED'){
    const action=document.createElement('button');action.className='primary';action.textContent='查看首次登记步骤';action.onclick=()=>{panel();$('pairNow').closest('details').open=true};$('detail').firstChild.append(action)
   }
-  if(!paired&&steps.includes('IDENTIFY')){
+  if(!paired&&steps.includes('RECEIVE')){
+   const note=document.createElement('p');note.textContent='已进入备份传输，尚未读完七档。机身已有 Kino 时请保留配对。';$('detail').firstChild.append(note)
+  }else if(!paired&&steps.includes('IDENTIFY')){
    const note=document.createElement('p');note.textContent='尚未验证七档读取。请在机身的「选择配对目标」中查看 Kino。如果已有 Kino，请在「管理」中选择验证读取，无需重新登记。';$('detail').firstChild.append(note)
   }
   reportButton($('detail').firstChild,lastReport)
@@ -125,8 +131,8 @@ document.documentElement.style.setProperty('--cover','url('+photos.lake+')');
 function refreshIntro(){
  const can=!!available();
  $('browse').hidden=!can;
- $('enter').querySelector('small').textContent=can?(paired?'连接并读取七档　↗':(pendingRef()?'核对配对目标　↗':'查找附近的 X-T4　↗')):'48 套配方　/　48 looks　↗';
- if(can&&!paired&&pendingRef()){$('entryNote').textContent='手机有一条尚未验证的记录。机身配对目标没有 Kino 时请选择首次登记。已有 Kino 时请选择验证读取。';return}
+ $('enter').querySelector('small').textContent=can?(paired?'连接并读取七档　↗':(pendingRef()?'验证读取七档　↗':'查找附近的 X-T4　↗')):'48 套配方　/　48 looks　↗';
+ if(can&&!paired&&pendingRef()){$('entryNote').textContent='机身已有 Kino 时，请回到拍摄画面，选择「验证读取」。不必重新登记。';return}
  $('entryNote').textContent=can?(paired?'优先连接上次登记的相机。请保持开机、退出 XApp，数据只留在手机。':'首次请在 Bluefy 设置打开 Enable BLE Advertisements，退出 XApp，拔掉 USB。点 X-T4 后只选自己的相机，关闭后台连接。'):'请用 Bluefy 连接相机。这里可浏览配方。'
 }
 function enter(e,connect){

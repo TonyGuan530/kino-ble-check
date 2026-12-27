@@ -41,7 +41,11 @@ const KinoTransport=(()=>{
   add(input){
    const v=view(input);ensure(!this.eof&&v.byteLength>=6,'FRAME');
    const seq=v.getUint16(0,true),len=v.getUint32(2,true),final=seq===65535;
-   ensure(len>0&&len<=122&&(v.byteLength===len+6||v.byteLength===128||v.byteLength===len+8),'LENGTH');
+   // The GATT value can include padding. Only the declared payload counts.
+   // Six header bytes, at most 242 bytes of data in a 248-byte value.
+   ensure(v.byteLength<=248,'FRAME_SIZE');
+   ensure(len>0&&len<=242,'PAYLOAD_SIZE');
+   ensure(len<=v.byteLength-6,'SHORT_FRAME');
    ensure(this.n<600&&(final||seq===this.n),'ORDER');
    ensure(!final||len>=2,'TRAILER');
    const body=bytes(v).subarray(6,6+len-(final?2:0));
@@ -205,7 +209,12 @@ const KinoTransport=(()=>{
      const state=await this.tx.next(15000);this.check();
      if(state===3)break;
      ensure(!frames.eof&&state===(frames.n===0?1:2),'TX_STATE');
-     frames.add(await this.read('part'));if(frames.n===1||frames.n%8===0)this.phase('RECEIVE',frames.n)
+     const part=view(await this.read('part'));
+     const count=part.byteLength,declared=count>=6?part.getUint32(2,true):null;
+     const shape=x=>x===null?'NA':x<=512?String(x):'LARGE';
+     // Only frame counts and sizes. No camera bytes, names or identifiers.
+     this.frameNote='PKT'+(frames.n+1)+' RX'+shape(count)+' LEN'+shape(declared);
+     frames.add(part);if(frames.n===1||frames.n%8===0)this.phase('RECEIVE',frames.n)
     }
     this.phase('VERIFY',frames.n);
     const raw=await this.limited(async()=>frames.finish(await this.read('meta')));
