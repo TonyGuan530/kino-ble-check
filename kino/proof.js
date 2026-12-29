@@ -150,5 +150,5 @@ function wire(el,i,list,rows,change,side){
   };
  }).catch(()=>{if(current())status.textContent='无法显示，请换一张本机照片。'});
 }
-return {enabled,header,markup,wire,stay:()=>{auto=false}};
+return {enabled,header,markup,wire,stay:()=>{auto=false},pause:()=>{auto=true}};
 })();

@@ -93,7 +93,7 @@ function button(key,i,txt,active){return '<button data-'+key+'="'+i+'" aria-pres
 function render(){
  const list=match(), [film,tags,mm,f,s,title,tip,style]=rows[idx];
  const set=samples[idx]||[], sample=side?set.at(-1):set[pic];
- const intro=native?'不装 Latent 也能拍。按题材选一套佳能 JPEG 配置。':'34 款胶卷 · 15 款有官方示例 · 其中仅 500T 标注了 5D III 机内样片';
+ const intro=native?'不装 Latent 也能拍。按题材选一套佳能 JPEG 配置。':'34 款胶卷 · 15 款有官方示例 · <button class="cameraShot" data-camera>看 5D III 机内样片 →</button>';
  const steps=native?
  '关机换普通卡，设 RAW + 大优 JPEG。拍摄 3 → 照片风格 → 用户定义 → INFO.，选基础风格后调整。白平衡另设。建议先记录旧值，佳能 JPEG 与胶卷效果会有差异。':
  '关机插入已安装 Latent 的卡。设完整 RAW 或 RAW + JPEG，关闭图像确认。按 INFO 选卷，按 SET 装卷。输出选仅预览，拍后按 INFO 查看。读写灯熄灭后关机取卡，用 Ritual Companion → 照片 → 全尺寸 → 冲洗。';
@@ -105,6 +105,7 @@ function render(){
  '<div class="chips">'+categories.map((v,i)=>button('cat',i,v,i===cat)).join('')+'</div>'+
  '<div class="selectbar"><select aria-label="'+(native?'选择拍摄主题':'选择胶卷')+'">'+list.map(i=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+(native?rows[i][5]+' · '+rows[i][7]:rows[i][0]+(samples[i]?'　◉':''))+'</option>').join('')+'</select>'+
  '<button data-move="-1" aria-label="上一组">‹</button><button data-move="1" aria-label="下一组">›</button></div>'+
+ (native?'':'<div class="darklinks"><a href="darkroom.html?v=1#pair">左右对照成片 →</a><a href="darkroom.html?v=1#roll">电脑冲洗核对 →</a></div>')+
  '<article>'+(native?'':img)+
  (!native&&!trying&&set.length>1&&!side?'<div class="chips shots">'+set.map((v,i)=>button('pic',i,v.alt,pic===i)).join('')+'</div>':'')+
  (side?'<p class="note">The Ritual 桌面版 · 同一张人像，所用相纸也会变化。不能单独归因于胶卷。</p><div class="chips same">'+compare.map(([i])=>button('pair',i,short(i),i===idx)).join('')+'</div>':'')+
@@ -150,6 +151,9 @@ function bind(){
  el.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;e.stopPropagation();
   const d=b.dataset;
+  if('camera' in d){
+   cat=0;proof.pause();change(indexOfFilm('Kodak Vision3 500T'));return;
+  }
   if('remove' in d){local(el.querySelector('#personal'),null);return}
   if('cat' in d){cat=+d.cat;return change(match()[0])}
   if('route' in d){native=!!+d.route;return change(idx)}
@@ -170,5 +174,8 @@ function bind(){
   };
  }
 }
-return {render,bind};
+return {render,bind,films:rows.map(r=>r[0]),pairs:compare.map(([i])=>{
+ const image=samples[i].find(item=>item.url.includes('/shelf-'));
+ return {film:rows[i][0],url:image.url,paper:image.label.split(' · ')[1]};
+})};
 })();

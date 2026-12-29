@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f6f0">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob: https://latentstudios.art; base-uri 'none'; form-action 'none'">
+<title>5D3 成片对照与冲洗核对 · Kino</title>
+<link rel="stylesheet" href="darkroom.css?v=1">
+</head>
+<body>
+<header><a class="brand" href="canon.html?v=6#5-0">kino<b>.</b></a><span>EOS 5D Mark III</span><a id="home" href="canon.html?v=6#5-0">返回选卷</a></header>
+<main>
+<nav aria-label="使用方式"><a href="#pair">成片对照</a><a href="#roll">冲洗核对</a></nav>
+<noscript>请启用 JavaScript 后在本机查看。</noscript>
+<section id="pairView" hidden>
+<h1>同一画面，看两种颜色</h1>
+<div class="switch"><button id="official">官网同图 · 6 款</button><button id="local">我的成片</button></div>
+<p id="origin">The Ritual 桌面版示例 · 未标注为 5D3 机内成片。</p>
+<div id="localBar" hidden>
+<label class="upload">从本机选 JPEG、PNG 或 WebP<input id="picks" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+<p>请选两张已冲洗成片。按文件名和你填写的胶卷名显示，不加滤镜。建议用同一机位、相同画幅。</p>
+</div>
+<div id="viewer" hidden>
+<div class="pairLabels">
+<label><span>A · 左侧</span><select id="left" aria-label="左侧成片"></select><small id="paperA"></small></label>
+<button id="swap" aria-label="交换左右">⇄</button>
+<label><span>B · 右侧</span><select id="right" aria-label="右侧成片"></select><small id="paperB"></small></label>
+</div>
+<div id="frame">
+<div id="pictures" hidden><img id="photoB" alt="右侧成片"><img id="photoA" alt="左侧成片"><i></i></div>
+<div id="loading" role="status"></div>
+</div>
+<div class="scrub"><b>A</b><input id="split" aria-label="左图显示比例" type="range" min="0" max="100" value="50"><b>B</b></div>
+<div class="tools"><button id="onlyA">只看 A</button><button id="middle">回到中间</button><button id="onlyB">只看 B</button></div>
+<p id="explain" aria-live="polite"></p>
+<div id="same"><span>相同相纸</span><button id="endura">Endura Premier</button><button id="edge">Ektacolor Edge</button></div>
+<details id="labels" hidden><summary>手动标记这两张的胶卷</summary><p>只用于当前页面。请按卷记录核对，无法从颜色推断胶卷。</p><label>A <select id="stockA"></select></label><label>B <select id="stockB"></select></label></details>
+</div>
+<p id="pairNote" role="status"></p>
+<p id="credit"><a target="_blank" rel="noopener noreferrer" href="https://latentstudios.art/ritual/">查看 The Ritual 原始图注 ↗</a></p>
+<button class="plain" id="clearPair" hidden>清除本机选择</button>
+</section>
+<section id="rollView" hidden>
+<h1>这卷照片都导出来了吗？</h1>
+<p>选原片和冲洗结果，按同名文件找漏项。可单独检查导出尺寸，文件留在本机。</p>
+<details id="how"><summary>5D3 怎么拍、回电脑怎么冲</summary>
+<ol>
+<li>相机用完整 RAW 或 RAW + JPEG，关闭佳能「图像确认」。在 Latent 选卷，输出设「关（仅预览）」。</li>
+<li>按 INFO 进入 Latent，再按 INFO 看预览。PLAY 看佳能回放。只想在电脑处理时，跳过机内 JPEG 导出。</li>
+<li>等写卡灯熄灭，关机取卡，用读卡器接电脑。先备份 DCIM 与 RITUAL，保留目录结构。</li>
+<li>在 Ritual Companion 的「照片」页选卷，选整卷或标记帧，按需调整相纸、光晕和片边，冲洗到电脑上的独立目录。保留原片与已有成片。</li>
+<li>下方选原片目录和这次导出目录。只冲了挑选帧时，其余 CR2 未匹配是正常的。改名后可按卷内 ROLL.TXT 或印样 INDEX.JPG 人工复核。</li>
+</ol>
+<a href="https://os.latentritual.com/guide/" target="_blank" rel="noopener noreferrer">Latent 官方操作指南 ↗</a>
+</details>
+<div id="inputs">
+<article><h2>1　原片 <small>DCIM · CR2</small></h2><p id="rawCount">可选。只读文件名和大小。</p>
+<div class="choices"><label class="upload">选文件夹<input type="file" id="rawFolder" webkitdirectory multiple></label><label class="plain">选文件<input type="file" id="rawFiles" accept=".cr2,.CR2" multiple></label></div></article>
+<article><h2>2　冲洗成片 <small>JPEG</small></h2><p id="jpgCount">选 Companion 导出目录或 RITUAL 卷目录。</p>
+<div class="choices"><label class="upload">选文件夹<input type="file" id="jpgFolder" webkitdirectory multiple></label><label class="plain">选文件<input type="file" id="jpgFiles" accept="image/jpeg,.jpg,.jpeg" multiple></label></div></article>
+</div>
+<p id="status" role="status"></p>
+<section id="results" hidden>
+<div class="stats"><span>同名候选<b id="paired"></b></span><span>原片未配<b id="unpaired"></b></span><span>需复核<b id="review"></b></span></div>
+<p id="extra"></p>
+<p id="rules">仅按文件主名配对，忽略大小写。文件名相同不能证明内容或胶卷相同。相机直出 JPEG、裁切、片边和改名会影响判断。请勿据此删卡。</p>
+<details><summary>怎么看尺寸与异常</summary><p>5D3 的 3:2 无边框成片常见长边为 2040、2880 和 5760 像素。优先看实际宽高。印样、同名多份、文件头异常、可能截断会分开提示。检查文件头尾不保证整张能解码。</p></details>
+<div class="choices"><button class="upload" id="save">导出核对表 CSV</button><button id="use" class="plain">拿成片对照</button></div>
+<label id="filterBox">显示<select id="filter"><option value="all">全部记录</option><option value="orphan">原片未配</option><option value="warn">需复核</option><option value="match">同名候选</option><option value="output">仅成片</option></select></label>
+<div id="records"></div><button class="plain" id="more">再看 50 条</button>
+</section>
+<button id="clearRoll" class="plain" hidden>清空核对结果</button>
+</section>
+</main>
+<footer>本机只读 · 不上传文件，不写入存储卡。刷新后清除本次选择。<br>本站只核对已导出的成片，冲洗请使用 Ritual Companion。</footer>
+<script src="rolls.js?v=6"></script>
+<script src="darkroom.js?v=1"></script>
+</body></html>
