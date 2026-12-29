@@ -112,3 +112,40 @@ body:has(dialog[open]){overflow:hidden}dialog{padding:0;border:0;background:var(
 #photoNote,.refText{font-size:12px;color:#53625b;line-height:1.6;letter-spacing:.01em;overflow-wrap:anywhere}
 #photoNote{padding:0 1px 12px}
 .refText{margin:12px 0}.refText a{color:#1a5749;font-weight:600;text-underline-offset:3px}
+/* X-T4 · local library and edit sheet */
+#mineBar,.shotActions,.editorEnd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mineBar{margin:0 0 12px}
+#mineBar b{margin-right:auto;color:var(--dim);font-weight:550;font-size:14px}
+#mineBar button,.shotActions button{padding:0 14px;min-height:44px;border-radius:12px;font-size:14px;font-weight:600;color:var(--green);background:var(--soft)}
+.shotActions{gap:6px;margin-top:14px}
+.shotActions button{flex:1 0 auto;padding:0 9px}
+.savedShot{width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;background:var(--soft);color:var(--dim);font-size:12px}
+.savedShot img{width:100%;height:100%;object-fit:cover}
+#hero .savedShot img{object-fit:contain;background:#18201d}
+.image .savedShot,.slot>.savedShot{position:absolute;inset:0}
+#hero:has(.savedShot){aspect-ratio:1.2}
+#mineBar button:disabled{opacity:.45}
+.formMsg,.pad .formMsg{color:#963319}
+.pad .fileLink{color:white;text-align:center;line-height:28px;text-decoration:none;cursor:pointer}
+.pad textarea{font:14px/1.45 ui-monospace,monospace;width:100%;height:145px;color:var(--ink);padding:12px;border:1px solid var(--line);border-radius:12px;resize:vertical;background:var(--paper)}
+.albumPreview{max-height:40vh;overflow:auto}.albumPreview span{overflow-wrap:anywhere}
+.editLook{padding-bottom:0}
+.editLook>label{display:block;margin:12px 0 4px;font-weight:600}
+.editLook h3{color:var(--green);margin-top:22px}
+.tuneRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 44px;align-items:center;border-bottom:1px solid var(--line);padding:7px 0;gap:4px}
+.tuneRow label{display:flex;flex-direction:column;font-size:14px}
+.tuneRow label small{color:var(--dim);font-size:11px;line-height:1.3}
+.tuneRow input[type=number],.tuneRow select{color:var(--ink);box-sizing:border-box;background:var(--soft);border:1px solid transparent;min-width:0;max-width:100%;width:100%;padding:6px;border-radius:9px;font:inherit;font-size:16px;min-height:44px}
+.edited.tuneRow select,.edited.tuneRow input[type=number]{border-color:#c67548;background:#fff0db}
+.edited.tuneRow button{color:var(--accent)}.tuneRow button:disabled{opacity:.2}
+.editorEnd{position:sticky;bottom:0;z-index:3;background:var(--card);border-top:1px solid var(--line);padding:10px 0 calc(10px + var(--safe))}
+.editorEnd span{flex:1 1 100px;font-size:13px}
+.editorEnd .primary{width:auto;padding:8px 14px;margin-top:0}
+.history summary{overflow-wrap:anywhere}
+@media(max-width:350px){.tuneRow{grid-template-columns:1fr 1.25fr 38px}.tuneRow label small{font-size:10px}.tuneRow select{font-size:15px}}
+@media(prefers-color-scheme:dark){.tuneRow select,.tuneRow input[type=number],.pad textarea{color-scheme:light}}
+.tuneRow[data-param=film]{grid-template-columns:minmax(0,1fr) 44px}
+.tuneRow[data-param=film] label{grid-column:1/-1;flex-direction:row;align-items:baseline;gap:8px}
+.tuneRow select:focus-visible,.fileLink:focus-visible{outline:3px solid #c26934;outline-offset:2px}
+.fileLink{overflow-wrap:anywhere}
+@media(max-width:350px){.tuneRow[data-param=film]{grid-template-columns:minmax(0,1fr) 38px}}

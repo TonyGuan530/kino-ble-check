@@ -1,6 +1,6 @@
 Kino · X-T4 · Bluefy
 本页面为实验性客户端，非富士官方应用。仅在用户逐次确认 C1–C7 同步或撤销后请求机身恢复。
-内置配方和示意图随页面公开。私人配方、相机与配对数据只在浏览器本机使用，清理站点存储会删除它们。
+内置配方和场景图随程序分发。私人配方、照片、相机与配对数据仅保存在当前浏览器，清理站点存储会删除它们。手动导出的 JSON 为明文，仅含名称与画质参数，不包含照片、机身备份或配对资料。离线入口只在主动保存后安装，专用存储只保存版本核对过的网页资源。
 Camera data is confined to the local browser. Only C1–C7 sync and undo use whole-file restore after explicit confirmation. X-T4 write support is experimental.
 
 Technical references

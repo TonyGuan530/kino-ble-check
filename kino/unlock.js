@@ -27,10 +27,10 @@
   const decode=async id=>{
    if(!chunks[id])throw Error('missing');
    const bytes=from64(chunks[id]);
-   return crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12),additionalData:aad.encode('Kino/v13/'+id)},key,bytes.subarray(12))
+   return crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12),additionalData:aad.encode('Kino/v14/'+id)},key,bytes.subarray(12))
   };
   const markup=new TextDecoder().decode(await decode('body'));
-  const files=['catalog','xt4','transfer','local','session','plan','library','mobile','learn'];
+  const files=['catalog','xt4','transfer','local','session','plan','library','mine','mobile','learn'];
   const scripts=await Promise.all(files.map(decode));
   let saved=true;
   try{await storage(s=>s.put(key,salt))}catch{saved=false}
