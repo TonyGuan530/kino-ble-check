@@ -105,7 +105,7 @@ function render(){
  '<div class="chips">'+categories.map((v,i)=>button('cat',i,v,i===cat)).join('')+'</div>'+
  '<div class="selectbar"><select aria-label="'+(native?'选择拍摄主题':'选择胶卷')+'">'+list.map(i=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+(native?rows[i][5]+' · '+rows[i][7]:rows[i][0]+(samples[i]?'　◉':''))+'</option>').join('')+'</select>'+
  '<button data-move="-1" aria-label="上一组">‹</button><button data-move="1" aria-label="下一组">›</button></div>'+
- (native?'':'<div class="darklinks"><a href="darkroom.html?v=1#pair">左右对照成片 →</a><a href="darkroom.html?v=1#roll">电脑冲洗核对 →</a></div>')+
+ (native?'':'<div class="darklinks"><a href="darkroom.html?v=2#pair">左右对照成片 →</a><a href="darkroom.html?v=2#roll">电脑冲洗核对 →</a></div>')+
  '<article>'+(native?'':img)+
  (!native&&!trying&&set.length>1&&!side?'<div class="chips shots">'+set.map((v,i)=>button('pic',i,v.alt,pic===i)).join('')+'</div>':'')+
  (side?'<p class="note">The Ritual 桌面版 · 同一张人像，所用相纸也会变化。不能单独归因于胶卷。</p><div class="chips same">'+compare.map(([i])=>button('pair',i,short(i),i===idx)).join('')+'</div>':'')+

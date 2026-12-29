@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="darkroom.css?v=1">
 </head>
 <body>
-<header><a class="brand" href="canon.html?v=6#5-0">kino<b>.</b></a><span>EOS 5D Mark III</span><a id="home" href="canon.html?v=6#5-0">返回选卷</a></header>
+<header><a class="brand" href="canon.html?v=7#5-0">kino<b>.</b></a><span>EOS 5D Mark III</span><a id="home" href="canon.html?v=7#5-0">返回选卷</a></header>
 <main>
 <nav aria-label="使用方式"><a href="#pair">成片对照</a><a href="#roll">冲洗核对</a></nav>
 <noscript>请启用 JavaScript 后在本机查看。</noscript>
@@ -44,7 +44,7 @@
 </section>
 <section id="rollView" hidden>
 <h1>这卷照片都导出来了吗？</h1>
-<p>选原片和冲洗结果，按同名文件找漏项。可单独检查导出尺寸，文件留在本机。</p>
+<p>选原片和冲洗结果，可识别 Companion 加上的卷号与帧号。也能单独检查导出尺寸，文件留在本机。</p>
 <details id="how"><summary>5D3 怎么拍、回电脑怎么冲</summary>
 <ol>
 <li>相机用完整 RAW 或 RAW + JPEG，关闭佳能「图像确认」。在 Latent 选卷，输出设「关（仅预览）」。</li>
@@ -65,7 +65,7 @@
 <section id="results" hidden>
 <div class="stats"><span>同名候选<b id="paired"></b></span><span>原片未配<b id="unpaired"></b></span><span>需复核<b id="review"></b></span></div>
 <p id="extra"></p>
-<p id="rules">仅按文件主名配对，忽略大小写。文件名相同不能证明内容或胶卷相同。相机直出 JPEG、裁切、片边和改名会影响判断。请勿据此删卡。</p>
+<p id="rules">按文件主名配对，也识别 003_01_IMG_0001.jpg 对应 IMG_0001.CR2 的格式。文件名相同不能证明内容或胶卷相同。请勿据此删卡。</p>
 <details><summary>怎么看尺寸与异常</summary><p>5D3 的 3:2 无边框成片常见长边为 2040、2880 和 5760 像素。优先看实际宽高。印样、同名多份、文件头异常、可能截断会分开提示。检查文件头尾不保证整张能解码。</p></details>
 <div class="choices"><button class="upload" id="save">导出核对表 CSV</button><button id="use" class="plain">拿成片对照</button></div>
 <label id="filterBox">显示<select id="filter"><option value="all">全部记录</option><option value="orphan">原片未配</option><option value="warn">需复核</option><option value="match">同名候选</option><option value="output">仅成片</option></select></label>
@@ -76,5 +76,5 @@
 </main>
 <footer>本机只读 · 不上传文件，不写入存储卡。刷新后清除本次选择。<br>本站只核对已导出的成片，冲洗请使用 Ritual Companion。</footer>
 <script src="rolls.js?v=6"></script>
-<script src="darkroom.js?v=1"></script>
+<script src="darkroom.js?v=2"></script>
 </body></html>

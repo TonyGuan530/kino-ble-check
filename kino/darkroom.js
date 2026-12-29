@@ -10,6 +10,17 @@ const selected = () => local ? mine : pairs;
 const pos = () => positions[local?'local':'official'];
 const filePath = f => f.webkitRelativePath || f.name;
 const shortName = film => film.replace(/^(Kodak|Fujifilm) /,'');
+const exported=/^(\d{3,})_(0[1-9]|[12]\d|3[0-6])_([A-Z0-9_]{4}\d{4})$/;
+function folderFilm(file){
+ const parent=filePath(file).split('/').at(-2);
+ const folder=/^Roll (\d+) - (.+)$/i.exec(parent||'');
+ const frame=exported.exec(stem(file));
+ if(!folder||!frame||folder[1]!==frame[1])return '';
+ const label=folder[2].trim().toLowerCase();
+ const candidates=films.filter(name=>[name,shortName(name)].some(f=>f.toLowerCase()===label));
+ return candidates.length===1?candidates[0]:'';
+}
+const tag=item=>item.film?(item.fromFolder?'目录标注 · ':'手动标注 · ')+item.film:'未标胶卷';
 function clearImages(){
  revision++;
  for(const id of ['photoA','photoB']) $(id).removeAttribute('src');
@@ -32,8 +43,8 @@ function showPair(){
  const a=items[i], b=items[j];
  $('left').value=i;
  $('right').value=j;
- $('paperA').textContent=local?(a.film||'未标胶卷'):a.paper;
- $('paperB').textContent=local?(b.film||'未标胶卷'):b.paper;
+ $('paperA').textContent=local?tag(a):a.paper;
+ $('paperB').textContent=local?tag(b):b.paper;
  $('stockA').value=a.film||'';
  $('stockB').value=b.film||'';
  $('loading').textContent='载入两张成片…';
@@ -95,7 +106,10 @@ function addPair(files,replace=false){
  const found=new Set(mine.map(t=>t.file));
  const old=mine.length;
  for(const f of added){
-  if(!found.has(f)){mine.push({file:f,film:''});found.add(f)}
+  if(!found.has(f)){
+   const film=folderFilm(f);
+   mine.push({file:f,film,fromFolder:!!film});found.add(f);
+  }
  }
  if(old<2||replace)positions.local=[0,1];
  else if(mine.length>old)positions.local=[old,mine.length>old+1?old+1:0];
@@ -115,8 +129,9 @@ for(const [slot,key] of ['left','right'].entries()){
  select.replaceChildren(new Option('未标胶卷',''),...films.map(f=>new Option(f,f)));
  select.onchange=()=>{
   if(!local)return;
-  mine[pos()[slot]].film=select.value;
-  $('paper'+side).textContent=select.value||'未标胶卷';
+  const item=mine[pos()[slot]];
+  item.film=select.value;item.fromFolder=false;
+  $('paper'+side).textContent=tag(item);
  };
 }
 $('picks').onchange=e=>{addPair([...e.target.files]);e.target.value=''};
@@ -185,17 +200,25 @@ const validJpeg=f=>!isIndex(f)&&!inCameraFolder(f)&&summary.has(f)&&!summary.get
 const labels={match:'同名候选',orphan:'原片未配',warn:'需复核',output:'仅成片',index:'印样',camera:'DCIM 内 JPEG'};
 function collect(){
  const grouped=new Map(), mixed=[];
- function entry(file){
-  const name=stem(file);
+ function entry(name){
   if(!grouped.has(name))grouped.set(name,{src:[],out:[]});
   return grouped.get(name);
  }
- for(const f of raws)entry(f).src.push(f);
+ for(const f of raws)entry(stem(f)).src.push(f);
  for(const f of jpgs){
   if(isIndex(f)||inCameraFolder(f)){
    const state=isIndex(f)?'index':'camera';
    mixed.push({state,name:stem(f),src:[],out:[f],why:'不参与成片配对'});
-  }else entry(f).out.push(f);
+  }else{
+   const full=stem(f);
+   const roll=exported.exec(full);
+   // Normal Companion export names include the roll and frame before the Canon file stem.
+   const exact=grouped.get(full)?.src.length;
+   const source=roll&&grouped.get(roll[3])?.src.length;
+   if(exact&&source){
+    mixed.push({state:'warn',name:full,src:[],out:[f],why:'完整文件名和去卷号后各对应一份原片'});
+   }else entry(source?roll[3]:full).out.push(f);
+  }
  }
  const rows=[];
  for(const [name,{src,out}] of grouped){
@@ -208,7 +231,8 @@ function collect(){
    if(info?.issue)reason.push(info.issue);
   }
   const state=reason.length?'warn':!src.length?'output':!out.length?'orphan':'match';
-  rows.push({name,state,src,out,why:[...new Set(reason)].join(' · ')});
+  const why=state==='match'&&stem(out[0])!==name?'按 Companion 卷号与帧号识别 · '+name:[...new Set(reason)].join(' · ');
+  rows.push({name,state,src,out,why});
  }
  const rank={warn:0,orphan:1,output:2,match:3};
  rows.sort((a,b)=>rank[a.state]-rank[b.state]||a.name.localeCompare(b.name,'zh-CN',{numeric:true}));
@@ -305,10 +329,10 @@ function csvCell(v){
  return '"'+(/^[\s\uFEFF]*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';
 }
 $('save').onclick=()=>{
- const records=[['状态','文件主名','类型','选择内路径','字节','像素宽 × 高','备注']];
+ const records=[['状态','文件主名','类型','选择内路径','字节','像素宽 × 高','胶卷（仅按目录）','备注']];
  for(const r of results){
   for(const file of [...r.src,...r.out]){
-   records.push([labels[r.state],r.name,r.src.includes(file)?'CR2':'JPEG',filePath(file),file.size,summary.get(file)?.size||'',r.why]);
+   records.push([labels[r.state],r.name,r.src.includes(file)?'CR2':'JPEG',filePath(file),file.size,summary.get(file)?.size||'',r.out.includes(file)?folderFilm(file):'',r.why]);
   }
  }
  const blob=new Blob(['\uFEFF'+records.map(row=>row.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
